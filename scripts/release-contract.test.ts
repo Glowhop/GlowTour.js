@@ -22,8 +22,8 @@ const packagedRootDocuments = new Set(["README.md", "LICENSE", "CHANGELOG.md"]);
 const actionPins = [
   "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1", // v7.0.1
   "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6", // v2.2.0
-  "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1", // v7.1.0
-  "changesets/action@ae32849d5ba541f9ae29e40e22a623bc13562f51", // v2.1.2
+  "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", // v7.2.0
+  "changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a", // v2.2.0
 ] as const;
 
 function read(path: string) {
