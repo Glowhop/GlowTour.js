@@ -33,6 +33,12 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "vite"
         update-types: ["version-update:semver-major"]
+      # Solid 2 is a planned migration: packages/solid supports solid-js ^1.8, Solid 2 drops
+      # solid-js/web, and @solidjs/start 2.2 still requires Solid 1 and @solidjs/router <2.
+      - dependency-name: "solid-js"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@solidjs/router"
+        update-types: ["version-update:semver-major"]
       # happy-dom 20 breaks React adapter browser tests (advance navigation); needs investigation.
       - dependency-name: "happy-dom"
         update-types: ["version-update:semver-major"]
