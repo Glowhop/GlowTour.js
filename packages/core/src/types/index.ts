@@ -299,8 +299,7 @@ export interface StartOptions<T> {
 
 /** Update to step properties, either as a full replacement or via a function. */
 export type StepPropsUpdate<T> =
-  | ReadonlyStepProps<T>
-  | ((current: ReadonlyStepProps<T>) => ReadonlyStepProps<T>);
+  ReadonlyStepProps<T> | ((current: ReadonlyStepProps<T>) => ReadonlyStepProps<T>);
 
 /**
  * Partial change to step properties, for `StepPropsStore.update`. Fields it leaves out are kept.
