@@ -9,21 +9,21 @@
     "og": "bun scripts/og-images.ts"
   },
   "dependencies": {
-    "@astrojs/react": "^7.1.10",
+    "@astrojs/react": "^7.1.11",
     "@astrojs/sitemap": "^3.7.8",
-    "@astrojs/starlight": "^0.43.3",
+    "@astrojs/starlight": "^0.43.4",
     "@glowhop/react-tour": "workspace:*",
     "@glowhop/styles-tour": "workspace:*",
     "@glowhop/vanilla-tour": "workspace:*",
     "@iconify-json/logos": "^1.2.21",
-    "astro": "^7.5.2",
+    "astro": "^7.5.3",
     "astro-icon": "^1.1.5",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
