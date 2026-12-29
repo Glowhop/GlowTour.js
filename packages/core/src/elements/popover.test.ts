@@ -559,6 +559,31 @@ describe("PopoverElement arrow stylesheet", () => {
 });
 
 describe("PopoverElement animation fallbacks", () => {
+  test("softens entrance by default and respects explicit timing", async () => {
+    const element = new MockElement(100, 60);
+    const popover = new PopoverElement(element as unknown as HTMLElement);
+    const timings: KeyframeAnimationOptions[] = [];
+    const animate = element.animate.bind(element);
+    element.animate = (_frames?: Keyframe[], timing?: KeyframeAnimationOptions) => {
+      if (timing) timings.push(timing);
+      return animate();
+    };
+
+    await popover.present(rect(20, 80, 20, 20), createStep(["bottom"]));
+    await popover.disappear();
+    popover.setAnimationOptions({ duration: 310, easing: "linear" });
+    await popover.present(rect(20, 80, 20, 20), createStep(["bottom"]));
+
+    assert.deepEqual(
+      timings.map(({ duration, easing }) => [duration, easing]),
+      [
+        [240, "ease-in-out"],
+        [180, "ease-out"],
+        [310, "linear"],
+      ],
+    );
+  });
+
   test("applies the visible final state when Web Animations are unavailable", async () => {
     const element = new MockElement(100, 60);
     const popover = new PopoverElement(element as unknown as HTMLElement);

@@ -3389,6 +3389,54 @@ describe("DomTourViewDriver", () => {
 
     assert.equal(scrolls, 1);
   });
+  function startAnchoredScroll() {
+    const scroller = Object.assign(installScroller(), {
+      scrollHeight: 2400,
+      clientHeight: 800,
+      scrollWidth: 400,
+      clientWidth: 400,
+    });
+    const { driver, elements } = installDriver();
+    const step = createStep();
+    const target = createOffscreenTarget();
+    step.target = target as unknown as HTMLElement;
+    const overlay = elements.overlay;
+    overlay.setRect({ height: 800, width: 400, left: 0, top: 0 });
+    const controller = new AbortController();
+    const showing = driver.show(step, "advance", controller.signal);
+    return { controller, overlay, scroller, showing, target };
+  }
+
+  test("restores a fixed backdrop when the automatic scroll is cancelled", async () => {
+    const { controller, overlay, showing } = startAnchoredScroll();
+    await flushMicrotasks();
+    assert.equal(overlay.style.getPropertyValue("height"), "2400px");
+    controller.abort();
+    await assert.rejects(showing, { name: "AbortError" });
+    assert.equal(overlay.style.getPropertyValue("position"), "fixed");
+    assert.equal(overlay.style.getPropertyValue("height"), "max(100%, 100lvh)");
+  });
+
+  test("anchors the spotlight to the document until smooth scroll settles", async () => {
+    const { overlay, scroller, showing, target } = startAnchoredScroll();
+    const path = overlay.querySelector("path");
+    await flushMicrotasks();
+    assert.equal(overlay.style.getPropertyValue("position"), "absolute");
+    const initial = path?.getAttribute("d");
+    assert.ok(initial);
+    scroller.scrollTop = 1200;
+    target.setRect({ height: 20, left: 10, top: 800, width: 20 });
+    await flushFrames(1);
+    assert.equal(path?.getAttribute("d"), initial);
+    // A nested scroll changes the document coordinates too.
+    target.setRect({ height: 20, left: 10, top: 400, width: 20 });
+    await flushFrames(1);
+    assert.notEqual(path?.getAttribute("d"), initial);
+    await flushFrames(6);
+    await showing;
+    assert.equal(overlay.style.getPropertyValue("position"), "fixed");
+    assert.match(path?.getAttribute("d") ?? "", / M2,400 /);
+  });
   test("moves the spotlight with the page instead of animating its geometry", async () => {
     const scroller = installScroller();
     const { driver, elements } = installDriver();
@@ -3758,13 +3806,21 @@ describe("DomTourViewDriver", () => {
     }
     const offscreen = { height: 20, left: 10, top: 2000, width: 20 };
 
+    test("keeps the popover visible when scroll anchoring leaves the target still", async () => {
+      const handle = await showStep();
+      scrollPage();
+      await flushMicrotasks();
+      assert.equal(opacityOf(handle.elements.popover), "1");
+      assert.deepEqual(handle.timers.pending(), []);
+    });
+
     test("steps the popover and pointer aside while the spotlight keeps tracking", async () => {
       const { driver, elements, target, timers } = await showStep();
       const updates = countDriverPositionUpdates(driver);
 
+      target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       scrollPage();
       await flushMicrotasks();
-      target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       await flushFrames(1);
 
       assert.equal(opacityOf(elements.popover), "0");
@@ -3783,6 +3839,7 @@ describe("DomTourViewDriver", () => {
     test("brings the step back where it is once the page is still over a visible target", async () => {
       const handle = await showStep();
 
+      handle.target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       scrollPage();
       await flushMicrotasks();
       scrollPage();
@@ -3799,8 +3856,8 @@ describe("DomTourViewDriver", () => {
     test("scrolls a target left off screen back after the return delay", async () => {
       const handle = await showStep();
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
       await flushMicrotasks();
       assert.equal(opacityOf(handle.elements.popover), "0");
@@ -3821,8 +3878,8 @@ describe("DomTourViewDriver", () => {
     test("waits the step's own return delay", async () => {
       const handle = await showStep({ returnDelay: 1200 });
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
 
       assert.deepEqual(handle.timers.pending(), [1200]);
@@ -3831,8 +3888,8 @@ describe("DomTourViewDriver", () => {
     test("starts the wait over when the user scrolls again before the return", async () => {
       const handle = await showStep();
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
       scrollPage();
 
@@ -3844,8 +3901,8 @@ describe("DomTourViewDriver", () => {
       test(`leaves the page where the user put it with ${JSON.stringify(options)}`, async () => {
         const handle = await showStep(options);
 
-        scrollPage();
         handle.target.setRect(offscreen);
+        scrollPage();
         handle.timers.run(150);
         await flushMicrotasks();
 
@@ -3858,8 +3915,8 @@ describe("DomTourViewDriver", () => {
     test("hands the page back when the user scrolls against the return", async () => {
       const handle = await showStep();
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
       handle.timers.run(500);
       assert.equal(handle.scrolls, 1);
@@ -3882,8 +3939,8 @@ describe("DomTourViewDriver", () => {
       reducedMotion = true;
       const handle = await showStep();
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
       handle.timers.run(500);
       assert.equal(handle.scrolls, 1);
@@ -3909,6 +3966,7 @@ describe("DomTourViewDriver", () => {
       const container = document.createElement("div");
       document.body.append(container);
       container.append(handle.target);
+      handle.target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       document.dispatchEvent(new MockEvent("scroll", { target: container }));
       await flushMicrotasks();
       assert.equal(opacityOf(handle.elements.popover), "0");
@@ -3917,6 +3975,7 @@ describe("DomTourViewDriver", () => {
     test("ignores scrolling on a step that locks it", async () => {
       const handle = await showStep({ allowScroll: false });
 
+      handle.target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       scrollPage();
       await flushMicrotasks();
 
@@ -3927,8 +3986,8 @@ describe("DomTourViewDriver", () => {
     test("drops a pending return when the tour is cleared", async () => {
       const handle = await showStep();
 
-      scrollPage();
       handle.target.setRect(offscreen);
+      scrollPage();
       handle.timers.run(150);
       await handle.driver.clear(new AbortController().signal);
 
@@ -3941,6 +4000,7 @@ describe("DomTourViewDriver", () => {
       handle.driver.setPopoverHidden(true);
       await flushMicrotasks();
 
+      handle.target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       scrollPage();
       await flushMicrotasks();
       handle.timers.run(150);
@@ -3958,6 +4018,7 @@ describe("DomTourViewDriver", () => {
     test("brings the popover back when the target is lost mid-scroll", async () => {
       const handle = await showStep();
 
+      handle.target.setRect({ height: 20, left: 10, top: 300, width: 20 });
       scrollPage();
       await flushMicrotasks();
       handle.target.isConnected = false;

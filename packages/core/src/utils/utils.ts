@@ -138,15 +138,17 @@ export function roundedRectPath(
   viewport: { width: number; height: number },
   options: { padding: number; radius: number },
   context?: Node | null,
+  scrollTop = 0,
 ) {
+  const top = rect.top + scrollTop;
   const padding = options.padding;
   const radius = options.radius;
   const x = roundByDPR(rect.left - padding, context);
-  const y = roundByDPR(rect.top - padding, context);
+  const y = roundByDPR(top - padding, context);
   const width = rect.width + padding * 2;
   const height = rect.height + padding * 2;
   const right = roundByDPR(rect.left + rect.width + padding, context);
-  const bottom = roundByDPR(rect.top + rect.height + padding, context);
+  const bottom = roundByDPR(top + rect.height + padding, context);
   const corner = roundByDPR(Math.max(0, Math.min(radius, width / 2, height / 2)), context);
 
   return [
