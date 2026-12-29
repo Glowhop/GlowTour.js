@@ -2164,6 +2164,193 @@ describe("instance-first TourController", () => {
     assert.equal(driver.clearCalls, 1);
   });
 
+  test("keeps the running actions when the target is remounted", async () => {
+    const driver = new RecordingDriver();
+    const tour = new TourController<string>(driver);
+    let resolved = {} as HTMLElement;
+    const first = resolved;
+    const workflow = tour
+      .create("remounted-actions")
+      .step({ id: "one", content: "one", target: () => resolved })
+      .wait(40)
+      .do((context) => context.advance())
+      .step({ id: "two", content: "two", target: targetResolver })
+      .build();
+    const running = tour.start(workflow);
+    await flushMicrotasks();
+    resolved = {} as HTMLElement;
+    await driver.commands?.targetDisconnected(first);
+    assert.equal(driver.retargetCalls, 1);
+    await running;
+    assert.equal(tour.state.get().currentStep?.id, "two");
+  });
+
+  test("stops the actions of a step that fails to recover its target", async () => {
+    const driver = new RecordingDriver();
+    const tour = new TourController<string>(driver);
+    const first = {} as HTMLElement;
+    let resolved: HTMLElement | null = first;
+    let ran = false;
+    const workflow = tour
+      .create("failed-actions")
+      .step({ id: "one", content: "one", target: () => resolved })
+      .wait(TARGET_LOSS_GRACE_MS + 60)
+      .do(() => {
+        ran = true;
+      })
+      .build();
+    const running = tour.start(workflow);
+    await flushMicrotasks();
+    resolved = null;
+    await driver.commands?.targetDisconnected(first);
+    await running;
+    assert.equal(tour.state.get().status, "error");
+    assert.equal(ran, false);
+  });
+
+  test("looks for a lost target again after a refused navigation", async () => {
+    const lost = {} as HTMLElement;
+    const back = {} as HTMLElement;
+    class FrozenDriver extends RecordingDriver {
+      resumed: AbortSignal[] = [];
+      resume(_step: ActiveStep<string>, signal: AbortSignal) {
+        this.resumed.push(signal);
+        return true;
+      }
+    }
+    const driver = new FrozenDriver();
+    const tour = new TourController<string>(driver);
+    let resolved: HTMLElement | null = lost;
+    const workflow = tour
+      .create("refused-while-frozen")
+      .step({ id: "one", content: "one", target: () => resolved })
+      .beforeLeave(({ abort }) => abort())
+      .step({ id: "two", content: "two", target: targetResolver })
+      .build();
+    await tour.start(workflow);
+    resolved = null;
+    void driver.commands?.targetDisconnected(lost);
+    await flushMicrotasks();
+    await tour.advance();
+    assert.equal(driver.resumed[0]?.aborted, false);
+    resolved = back;
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(tour.state.get().currentStep?.target, back);
+    assert.equal(tour.state.get().status, "active");
+  });
+
+  test("asks onCancel once when recovery skips back past the first step and it refuses", async () => {
+    class FrozenDriver extends RecordingDriver {
+      resume() {
+        return true;
+      }
+    }
+    const driver = new FrozenDriver();
+    const tour = new TourController<string>(driver);
+    const first = {} as HTMLElement;
+    let resolved: HTMLElement | null = first;
+    let asked = 0;
+    const workflow = tour
+      .create("refused-skip", {
+        behavior: { missingTarget: { strategy: "skip" } },
+        onCancel: ({ abort }) => {
+          asked += 1;
+          abort();
+        },
+      })
+      .step({ id: "one", content: "one", target: () => resolved })
+      .step({ id: "two", content: "two", target: targetResolver })
+      .build();
+    await tour.start(workflow);
+    await tour.advance();
+    await tour.previous();
+    resolved = null;
+    await driver.commands?.targetDisconnected(first);
+    await new Promise((resolve) => setTimeout(resolve, TARGET_LOSS_GRACE_MS + 60));
+    assert.equal(asked, 1);
+    assert.equal(tour.state.get().status, "active");
+  });
+
+  test("carries on starting when onCancel refuses before the first step", async () => {
+    const driver = new RecordingDriver();
+    const tour = new TourController<string>(driver);
+    const gate = deferred<void>();
+    let refuse = true;
+    const workflow = tour
+      .create("refused-start", {
+        onStart: () => gate.promise,
+        onCancel: ({ abort }) => {
+          if (refuse) abort();
+        },
+      })
+      .step({ id: "one", content: "one", target: targetResolver })
+      .build();
+    const starting = tour.start(workflow);
+    await tour.cancel();
+    assert.equal(tour.state.get().status, "starting");
+    gate.resolve();
+    await starting;
+    assert.equal(tour.state.get().currentStep?.id, "one");
+    refuse = false;
+    await tour.cancel();
+    assert.equal(tour.state.get().status, "cancelled");
+  });
+
+  test("measures an early failure from start() and reports an action's navigation as api", async () => {
+    const events: TourEvent[] = [];
+    const driver = new RecordingDriver();
+    const tour = new TourController<string>(driver, { onEvent: (event) => events.push(event) });
+    const failing = tour
+      .create("failing", {
+        onStart: () => {
+          throw new Error("nope");
+        },
+      })
+      .step({ id: "one", content: "one", target: targetResolver })
+      .build();
+    await assert.rejects(() => tour.start(failing), /nope/);
+    assert.ok((events[0]?.durationMs ?? Number.NaN) < 1000);
+
+    const workflow = tour
+      .create("sources")
+      .step({ id: "one", content: "one", target: targetResolver })
+      .step({ id: "two", content: "two", target: targetResolver })
+      .do((context) => context.advance())
+      .step({ id: "three", content: "three", target: targetResolver })
+      .build();
+    await tour.start(workflow);
+    events.length = 0;
+    await driver.commands?.advance("trigger");
+    assert.deepEqual(
+      events.map((event) => `${event.type}:${event.stepId}:${event.source}`),
+      [
+        "step:leave:one:trigger",
+        "step:enter:two:trigger",
+        "step:leave:two:api",
+        "step:enter:three:api",
+      ],
+    );
+  });
+
+  test("shares unchanged step props between state updates", async () => {
+    const tour = createGlowTour<string>();
+    let props!: StepContext<string>["props"];
+    const workflow = tour
+      .create("shared-props")
+      .step({ id: "one", content: "one", target: targetResolver, data: { a: 1 } })
+      .do((context) => {
+        props = context.props;
+      })
+      .build();
+    await tour.start(workflow);
+    const before = tour.state.get().currentStep;
+    tour.setPopoverHidden(true);
+    assert.equal(tour.state.get().currentStep?.currentProps, before?.currentProps);
+    props.update({ content: "two" });
+    assert.notEqual(tour.state.get().currentStep?.currentProps, before?.currentProps);
+    assert.equal(before?.currentProps.content, "one");
+  });
+
   test("recovers a target reconnected within the grace period without clearing, replaying actions, or leaving 'active'", async () => {
     const driver = new RecordingDriver();
     const tour = new TourController<string>(driver);

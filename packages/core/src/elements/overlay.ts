@@ -85,7 +85,7 @@ export default class OverlayElement extends GlowTourElement {
       step,
     );
 
-    if (!animation || (await this._waitForAnimation(animation))) this.applyStyles(path, keyframe);
+    if (animation) await this._waitForAnimation(animation);
   }
 
   async animateTo(position: DOMRect, step: TourElementStep) {
@@ -109,17 +109,11 @@ export default class OverlayElement extends GlowTourElement {
       position,
       step,
     );
-    if (!animation) {
-      this.applyStyles(path, finalStyles);
-      return;
-    }
+    if (!animation) return;
     this.currentTransition = animation;
 
     try {
-      const completed = await this._waitForAnimation(animation);
-      if (completed && this.currentTransition === animation) {
-        this.applyStyles(path, finalStyles);
-      }
+      await this._waitForAnimation(animation);
     } finally {
       if (this.currentTransition === animation) this.currentTransition = null;
     }
@@ -274,8 +268,11 @@ export default class OverlayElement extends GlowTourElement {
    * WebKit ignores `d` both as a CSS property and as an animatable value, so
    * there the geometry is stripped from the keyframes — the engine animates
    * fill and opacity — and {@link _startGeometryTween} moves the shape instead.
-   * When it cannot, the target shape is committed up front, which is the old
-   * snap-and-be-correct behaviour.
+   * When it cannot, the target shape snaps into place.
+   *
+   * The last keyframe is committed here rather than when the animation ends:
+   * it covers the inline styles while it runs, and a target that moves
+   * meanwhile leaves its newer geometry there for the end to reveal.
    */
   private _startPathAnimation(
     keyframes: Keyframe[],
@@ -286,19 +283,15 @@ export default class OverlayElement extends GlowTourElement {
     step: TourElementStep,
   ): Animation | null {
     this._stopGeometryTween();
-    if (this.supportsCssPathD()) return this._startAnimation(keyframes, options, path);
-
-    const animation = this._startAnimation(
-      keyframes.map(({ d: _geometry, ...rest }) => rest),
-      options,
-      path,
-    );
-    const geometry = keyframes[keyframes.length - 1]?.d;
-    if (
-      geometry != null &&
-      !(animation && from && this._startGeometryTween(path, from, position, step, animation))
-    )
-      this.writePathD(path, String(geometry));
+    const animatesPath = this.supportsCssPathD();
+    const visuals = keyframes.map(({ d: _geometry, ...rest }) => rest);
+    const animation = this._startAnimation(animatesPath ? keyframes : visuals, options, path);
+    const tweened =
+      !animatesPath &&
+      animation &&
+      from &&
+      this._startGeometryTween(path, from, position, step, animation);
+    this.applyStyles(path, (tweened ? visuals : keyframes).at(-1) as Keyframe);
 
     return animation;
   }
@@ -457,18 +450,6 @@ export default class OverlayElement extends GlowTourElement {
       current.padding === next.padding &&
       current.radius === next.radius
     );
-  }
-
-  async _appear(position: DOMRect, step: TourElementStep) {
-    const path = this._getPathElement();
-    if (!path) {
-      return Promise.resolve();
-    }
-
-    const finalStyles = this.getRenderedTargetStyles(path, this._getNextStyles(position, step));
-    this.cutout = position;
-    const fade = this.startFadeIn(path, finalStyles);
-    if (fade) await this._waitForAnimation(fade);
   }
 
   private startFadeIn(path: SVGPathElement, finalStyles: Keyframe) {

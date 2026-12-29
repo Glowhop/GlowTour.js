@@ -297,9 +297,9 @@ function prefixIsAvailable(document: Document, prefix: string, root?: HTMLElemen
   const reservations = prefixReservations(document);
   if (reservations.has(prefix)) return false;
   return Object.values(idsFor(prefix)).every((id) =>
-    Array.from(document.querySelectorAll<HTMLElement>("[id]"))
-      .filter((element) => element.id === id)
-      .every((element) => root?.contains(element) === true),
+    Array.from(document.querySelectorAll(`[id="${id}"]`)).every(
+      (element) => root?.contains(element) === true,
+    ),
   );
 }
 

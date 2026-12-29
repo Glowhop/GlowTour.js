@@ -66,6 +66,41 @@ afterEach(() => {
 });
 
 describe("solid adapter browser behavior", () => {
+  test("tracks previousLabel and runs a bound click handler", async () => {
+    const [{ createSignal }, { render }, runtime] = await Promise.all([
+      import("solid-js"),
+      import("solid-js/web"),
+      import("./index"),
+    ]);
+    const tour = runtime.createGlowTour();
+    const [label, setLabel] = createSignal("Back");
+    const clicks: string[] = [];
+    const container = document.createElement("div");
+    document.body.append(container);
+    const dispose = render(
+      () =>
+        runtime.GlowTourRoot({
+          tour,
+          get children() {
+            return runtime.GlowTourPreviousTrigger({
+              get previousLabel() {
+                return label();
+              },
+              onClick: [(data: string) => clicks.push(data), "bound"],
+            });
+          },
+        }),
+      container,
+    );
+    const button = container.querySelector("button");
+    assert.equal(button?.textContent, "Back");
+    setLabel("Retour");
+    assert.equal(button?.textContent, "Retour");
+    button?.click();
+    assert.deepEqual(clicks, ["bound"]);
+    dispose();
+  });
+
   test("hydrates server-rendered markup without throwing or duplicating content", async () => {
     // Solid's SSR (`renderToString`) and hydration (`hydrate`) resolve to different
     // builds of `solid-js/web` depending on the "browser" export condition, so the

@@ -1,7 +1,7 @@
 {
-  "Core index": 24247,
+  "Core index": 23940,
   "Core adapter": 237,
-  "Core config": 5366,
+  "Core config": 5246,
   "React": 325,
   "React config": 149,
   "Vue": 102,
@@ -11,7 +11,7 @@
   "Solid": 320,
   "Solid config": 149,
   "Vanilla main": 200,
-  "Vanilla /auto": 3889,
+  "Vanilla /auto": 3904,
   "Vanilla config": 149,
   "Styles CSS": 1382
 }

@@ -69,8 +69,9 @@ export class ActiveStep<T> {
   snapshot() {
     return Object.freeze({
       id: this.definition.id,
-      initialProps: freezeStepProps(this.initialProps),
-      currentProps: freezeStepProps(this.props.get()),
+      // Both are already frozen copies: sharing them keeps every state update from cloning the props.
+      initialProps: this.initialProps,
+      currentProps: this.props.get(),
       target: this.target,
     });
   }

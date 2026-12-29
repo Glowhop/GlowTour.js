@@ -2,6 +2,7 @@ import type { TourElementStep } from "../elements/base";
 import OverlayElement from "../elements/overlay";
 import PointerElement from "../elements/pointer";
 import PopoverElement from "../elements/popover";
+import { abortError } from "../runtime/abort";
 import type { ActiveStep } from "../runtime/active-step";
 import { FocusGuard } from "../state/focus-guard";
 import { FOCUSABLE_SELECTOR, focusableElementsOwnedBy } from "../state/focusable";
@@ -77,6 +78,11 @@ export interface TourViewDriver<T> {
    * than throw.
    */
   retarget(step: ActiveStep<T>, signal: AbortSignal): Promise<void> | void;
+  /**
+   * Keeps the presented step after a navigation away from it was refused: the signal it was shown
+   * with is aborted, `signal` replaces it. Returns whether the step's target is still lost.
+   */
+  resume?(step: ActiveStep<T>, signal: AbortSignal): boolean;
   /**
    * Reports that the navigation under way is waiting for the next step's
    * target to resolve. The presented step has not left yet, so its popover is
@@ -346,7 +352,14 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
       this.initializeElements(step, replaceVisiblePopover);
       // Read late, and again after the scroll: the rect the popover is placed
       // against has to be one that will not move again.
-      const resolveRect = () => presentationRect(step, target);
+      // The first one is kept as the rect to compare the next frame with, so a
+      // target that moves during the entrance is caught up with afterwards.
+      const resolveRect = () => {
+        const rect = presentationRect(step, target);
+        this.lastTargetRect ??= snapshotRect(rect);
+        this.lastViewport ??= snapshotViewport(target);
+        return rect;
+      };
       await this.appear(
         resolveRect,
         step,
@@ -356,9 +369,6 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
         onBeforePopoverAppear,
       );
       this.throwIfStale(generation, signal);
-      const targetRect = resolveRect();
-      this.lastTargetRect = snapshotRect(targetRect);
-      this.lastViewport = snapshotViewport(target);
       this.active = true;
       // Only now, as focus moves into the presented popover, like a native modal dialog. Inerting
       // the page while the popover is still hidden pulls the screen reader's cursor out of the
@@ -369,7 +379,7 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
       this.throwIfStale(generation, signal);
       removeTransitionListeners();
       removeTransitionListeners = () => {};
-      this.attachStepResources(step, target, generation, signal);
+      this.attachStepResources(step, target, generation);
     } catch (error) {
       if (this.isCurrentGeneration(generation)) this.releaseModality();
       throw error;
@@ -479,7 +489,7 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
     this.engagePopover(step, target, this.direction, generation);
     this.syncScrollLock(step);
     this.throwIfStale(generation);
-    this.attachStepResources(step, target, generation, signal);
+    this.attachStepResources(step, target, generation);
   }
 
   private initializeElements(step: ActiveStep<T>, replaceVisiblePopover: boolean) {
@@ -680,12 +690,7 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
       : this.pointer?.disappear();
   }
 
-  private attachStepResources(
-    step: ActiveStep<T>,
-    target: HTMLElement,
-    generation: number,
-    signal: AbortSignal,
-  ) {
+  private attachStepResources(step: ActiveStep<T>, target: HTMLElement, generation: number) {
     let initialPropsNotification = true;
     this.stepCleanups.push(
       step.props.subscribe(() => {
@@ -715,17 +720,22 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
         if (active) this.flushPendingCommand(step, generation);
       }) ?? (() => {}),
     );
-    this.attachTargetResources(step, target, generation, signal);
+    this.attachTargetResources(step, target, generation);
     const currentWindow = this.getWindow(target);
     if (typeof currentWindow?.addEventListener === "function") {
+      // An entrance without animation ends while the event that started it is still bubbling: that
+      // one is not meant for this step.
+      const presentedAt = currentWindow.performance?.now();
+      const isOwnEvent = (event: Event) =>
+        this.isCurrentGeneration(generation) && !(event.timeStamp <= presentedAt);
       this.listen(currentWindow, "keydown", (event) => {
-        if (this.isCurrentGeneration(generation)) this.handleKeydown(event as KeyboardEvent);
+        if (isOwnEvent(event)) this.handleKeydown(event as KeyboardEvent);
       });
       this.listen(currentWindow, "click", (event) => {
         // Reads `this.activeTarget` rather than closing over `target`: after a
         // `retarget()` this same long-lived listener must judge overlay clicks
         // against the new element, not the one it was first attached for.
-        if (this.isCurrentGeneration(generation) && this.activeTarget) {
+        if (isOwnEvent(event) && this.activeTarget) {
           this.handleOverlayClick(event as MouseEvent, step, this.activeTarget);
         }
       });
@@ -766,16 +776,13 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
    * rebound on its own by `retarget()`, without re-subscribing the
    * step-level resources (props, capabilities, controls) that never left.
    */
-  private attachTargetResources(
-    step: ActiveStep<T>,
-    target: HTMLElement,
-    generation: number,
-    signal: AbortSignal,
-  ) {
+  private attachTargetResources(step: ActiveStep<T>, target: HTMLElement, generation: number) {
     if (step.detached) return;
     for (const handler of step.definition.targetEvents) {
       const listener = (event: Event) => {
-        if (!this.isCurrentGeneration(generation)) return;
+        // Read at each event: `resume()` and `retarget()` replace it.
+        const signal = this.currentSignal;
+        if (!this.isCurrentGeneration(generation) || !signal) return;
         const context = Object.freeze({
           advance: () => this.commandForStep("advance", step, signal),
           cancel: () => this.commandForStep("cancel", step, signal),
@@ -1273,8 +1280,9 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
       focused.blur();
       this.activeTarget?.focus();
     }
-    if (this.isPopoverConcealed()) return;
+    // First: an entrance still running would show the popover again when it ends.
     popover.cancelAnimations();
+    if (this.isPopoverConcealed()) return;
     this.observeDynamicOperation(popover.disappear(), this.generation);
   }
 
@@ -1289,7 +1297,7 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
       this.popover?.present(this.lastTargetRect as DOMRect, this.elementProps(step)).then(() => {
         if (!this.isCurrentGeneration(generation) || this.popoverHidden) return;
         this.syncModality(!this.frozen && step.allowsInteraction());
-        this.activateFocus(step, target, this.direction, generation);
+        this.activateFocus(step, target, this.direction, generation, false);
       }),
       generation,
     );
@@ -1304,11 +1312,13 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
     target: HTMLElement,
     direction: TourDirection,
     generation: number,
+    // Until the tour is active and its controls enabled. A popover shown again is already there.
+    defer = true,
   ) {
     const popover = this.popover?.getElement();
     if (!isHTMLElement(popover, this.root ?? popover)) return;
     const autoFocus = step.autoFocuses();
-    const deferFocus = autoFocus && this.commands?.subscribeCapabilities !== undefined;
+    const deferFocus = defer && autoFocus && this.commands?.subscribeCapabilities !== undefined;
     if (deferFocus) this.pendingFocusGeneration = generation;
     this.focusGuard.activate({
       allowedTarget: target,
@@ -1652,6 +1662,18 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
     return activeElement === target || target.contains(activeElement);
   }
 
+  resume(step: ActiveStep<T>, signal: AbortSignal): boolean {
+    if (this.disposed || this.currentStep !== step) return false;
+    this.currentSignal = signal;
+    // The scroll back stopped with the previous signal: the popover it was bringing back waits for
+    // the page to be still again.
+    if (this.userScrolling && this.awaitingStepUi) {
+      this.awaitingStepUi = false;
+      this.waitForScrollIdle(step, this.generation);
+    }
+    return this.frozen;
+  }
+
   /**
    * Resumes a presentation frozen by `freezeForDisconnectedTarget` on its new
    * target: reattaches the target-bound listeners, restores the step's own
@@ -1670,7 +1692,7 @@ export class DomTourViewDriver<T> implements TourViewDriver<T> {
     this.currentSignal = signal;
     this.activeTarget = target;
     this.applyInteraction(step, target);
-    this.attachTargetResources(step, target, this.generation, signal);
+    this.attachTargetResources(step, target, this.generation);
     // Without auto focus, focus lost with the removed target stays lost: the page owns it.
     if (this.targetFocusedAtFreeze && step.autoFocuses()) {
       // A step that detached, or no longer allows interaction, blocks the page: focus goes back
@@ -1904,10 +1926,6 @@ function presentationRect(step: { readonly detached?: boolean }, target: HTMLEle
   const viewport = viewportDimensions(target);
   // Only the box itself is read: the snapshot derives the rest from it.
   return { height: 0, left: viewport.width / 2, top: viewport.height / 2, width: 0 } as DOMRect;
-}
-
-function abortError() {
-  return new DOMException("The operation was aborted", "AbortError");
 }
 
 interface RectSnapshot {

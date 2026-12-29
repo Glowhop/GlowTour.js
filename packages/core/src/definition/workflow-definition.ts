@@ -1,12 +1,11 @@
 import type {
-  AnimationOptions,
   StartOptions,
   StepActionInstruction,
   StepHookAction,
   StepParameters,
   TargetEventHandler,
 } from "../types";
-import { cloneClassNames, cloneControls, cloneStepProps, freezeStepProps } from "./step-props";
+import { cloneStepProps, freezeStepProps } from "./step-props";
 import type {
   ReadonlyStartOptions,
   StepProps,
@@ -28,43 +27,6 @@ function freezeRecord<T extends object>(value: T): Readonly<T> {
   return Object.freeze(value);
 }
 
-function freezeAnimation(options: AnimationOptions | undefined) {
-  return options && freezeRecord({ ...options });
-}
-
-function freezeOverlay(options: StepParameters<unknown>["overlay"]) {
-  return (
-    options &&
-    freezeRecord({
-      ...options,
-      animation: freezeAnimation(options.animation),
-    })
-  );
-}
-
-function freezePopover(options: StepParameters<unknown>["popover"]) {
-  return (
-    options &&
-    freezeRecord({
-      ...options,
-      animation: freezeAnimation(options.animation),
-      arrow: options.arrow && freezeRecord({ ...options.arrow }),
-      placementTryOrder: options.placementTryOrder && freezeRecord([...options.placementTryOrder]),
-    })
-  );
-}
-
-function freezeIndicator(options: StepParameters<unknown>["indicator"]) {
-  return (
-    options &&
-    freezeRecord({
-      ...options,
-      animation: freezeAnimation(options.animation),
-      placementTryOrder: options.placementTryOrder && freezeRecord([...options.placementTryOrder]),
-    })
-  );
-}
-
 function freezeStep<T>(draft: WorkflowStepDraft<T>): WorkflowStepDefinition<T> {
   return freezeRecord({
     id: draft.id,
@@ -78,21 +40,18 @@ function freezeStep<T>(draft: WorkflowStepDraft<T>): WorkflowStepDefinition<T> {
 }
 
 function freezeOptions<T>(options: StartOptions<T>): ReadonlyStartOptions<T> {
+  // The display and behavior options are the ones a step has: only those keys are taken.
+  const { overlay, popover, indicator, behavior, controls, classNames } = freezeStepProps(
+    options as StepProps<T>,
+  );
   return freezeRecord({
     ...options,
-    overlay: freezeOverlay(options.overlay),
-    popover: freezePopover(options.popover),
-    indicator: freezeIndicator(options.indicator),
-    classNames: cloneClassNames(options.classNames),
-    controls: cloneControls(options.controls),
-    behavior:
-      options.behavior &&
-      freezeRecord({
-        ...options.behavior,
-        missingTarget:
-          options.behavior.missingTarget && freezeRecord({ ...options.behavior.missingTarget }),
-        scroll: options.behavior.scroll && freezeRecord({ ...options.behavior.scroll }),
-      }),
+    overlay,
+    popover,
+    indicator,
+    behavior,
+    controls,
+    classNames,
   });
 }
 

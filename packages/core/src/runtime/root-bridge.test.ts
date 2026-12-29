@@ -140,8 +140,9 @@ class MockDocument {
   }
 
   querySelectorAll<T extends MockElement>(selector: string): T[] {
-    if (selector !== "[id]") return [];
-    return this.findAll(this.body, (element) => element.getAttribute("id") !== null) as T[];
+    const id = /^\[id="(.*)"\]$/.exec(selector)?.[1];
+    if (id === undefined) return [];
+    return this.findAll(this.body, (element) => element.getAttribute("id") === id) as T[];
   }
 
   private find(root: MockElement, matches: (element: MockElement) => boolean): MockElement | null {

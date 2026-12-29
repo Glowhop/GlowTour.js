@@ -71,14 +71,10 @@ describe("ActiveStep presentation options", () => {
     assert.equal(step.props.get().indicator?.gap, 22);
     assert.equal(step.props.get().popover?.gap, 18);
     assert.deepEqual(step.props.get().popover?.arrow, {
-      borderRadius: undefined,
-      borderWidth: undefined,
       color: "var(--workflow-arrow)",
-      autoStyles: undefined,
       hidden: true,
       edgePadding: 18,
       size: 12,
-      styleNonce: undefined,
     });
   });
 
@@ -92,14 +88,10 @@ describe("ActiveStep presentation options", () => {
     assert.equal(step.props.get().indicator?.gap, 8);
     assert.equal(step.props.get().popover?.gap, 6);
     assert.deepEqual(step.props.get().popover?.arrow, {
-      borderRadius: undefined,
-      borderWidth: undefined,
       color: "#4c35fd",
-      autoStyles: undefined,
       hidden: false,
       edgePadding: 18,
       size: 20,
-      styleNonce: undefined,
     });
   });
 

@@ -1158,7 +1158,8 @@ describe("DomTourViewDriver", () => {
     assert.ok(secondAnimation);
     assert.equal(firstAnimation.committed, false);
     assert.equal(firstAnimation.cancelled, true);
-    assert.equal(overlayPath.style.getPropertyValue("fill"), "black");
+    // Committed as the animation starts, which covers it until it ends.
+    assert.equal(overlayPath.style.getPropertyValue("fill"), "blue");
 
     secondAnimation.resolve();
     await flushMicrotasks();
@@ -3175,6 +3176,97 @@ describe("DomTourViewDriver", () => {
 
     assert.deepEqual(calls, ["error:live event failed"]);
   });
+  test("catches up with a target that moved during the entrance", async () => {
+    const { driver, elements } = installDriver();
+    const step = createStep();
+    const target = createTarget();
+    step.target = target as unknown as HTMLElement;
+    animationMode = "controlled";
+    const showing = driver.show(step, "advance", new AbortController().signal);
+    await flushMicrotasks();
+    const path = elements.overlay.querySelector("path");
+    assert.ok(path);
+    const entered = path.getAttribute("d");
+    target.setRect({ height: 20, left: 10, top: 300, width: 20 });
+    resolveAnimations(0);
+    await showing;
+    flushFrame();
+    assert.notEqual(path.getAttribute("d"), entered);
+    assert.match(path.getAttribute("d") ?? "", / M2,300 /);
+  });
+  test("keeps the latest cutout when an overlay change ends after the target moved", async () => {
+    const { driver, elements } = installDriver();
+    const step = createStep();
+    const target = createTarget();
+    step.target = target as unknown as HTMLElement;
+    await driver.show(step, "advance", new AbortController().signal);
+    animationMode = "controlled";
+    const start = createdAnimations.length;
+    step.props.update({ overlay: { color: "red" } });
+    flushFrame();
+    target.setRect({ height: 20, left: 10, top: 300, width: 20 });
+    flushFrame();
+    resolveAnimations(start);
+    await flushMicrotasks();
+    const path = elements.overlay.querySelector("path");
+    assert.match(path?.getAttribute("d") ?? "", / M2,300 /);
+  });
+  test("ignores a click and a keydown that started before the step was presented", async () => {
+    const { calls, driver } = installDriver();
+    let now = 100;
+    Object.assign(window, { performance: { now: () => now } });
+    const step = createStep({ overlayClick: "cancel" });
+    step.target = createTarget() as unknown as HTMLElement;
+    await driver.show(step, "advance", new AbortController().signal);
+    const outside = document.createElement("div");
+    const send = (event: MockEvent, timeStamp: number) =>
+      window.dispatchEvent(Object.assign(event, { target: outside, timeStamp }));
+    send(new MockEvent("click"), 99);
+    send(new MockKeyboardEvent("keydown", { key: "Enter" }), 99);
+    assert.deepEqual(calls, []);
+    now = 200;
+    send(new MockEvent("click"), 150);
+    assert.deepEqual(calls, ["cancel"]);
+  });
+  test("stays hidden when hidden again while the popover was coming back", async () => {
+    const { driver, elements } = installDriver();
+    const step = createStep();
+    step.target = createTarget() as unknown as HTMLElement;
+    await driver.show(step, "advance", new AbortController().signal);
+    driver.setPopoverHidden(true);
+    await flushMicrotasks();
+    animationMode = "controlled";
+    const start = createdAnimations.length;
+    driver.setPopoverHidden(false);
+    driver.setPopoverHidden(true);
+    resolveAnimations(start);
+    await flushMicrotasks();
+    assert.equal(elements.popover.getAttribute("aria-hidden"), "true");
+    assert.equal(opacityOf(elements.popover), "0");
+  });
+  test("gives target events and a scroll back a live signal after a refused navigation", async () => {
+    const { calls, driver } = installDriver();
+    const signals: AbortSignal[] = [];
+    const definition = new WorkflowBuilder<string>("resumed")
+      .step({ id: "resumed", content: "a", target: "#a" })
+      .onTargetEvent("click", async (_event, context) => {
+        signals.push(context.signal);
+        await context.advance();
+      })
+      .build();
+    const step = new ActiveStep(definition.steps[0] as never, definition.options);
+    const target = createTarget();
+    step.target = target as unknown as HTMLElement;
+    const refused = new AbortController();
+    const resumed = new AbortController();
+    await driver.show(step as never, "advance", refused.signal);
+    refused.abort();
+    assert.equal(driver.resume(step as never, resumed.signal), false);
+    target.dispatchEvent(new MockEvent("click"));
+    await flushMicrotasks();
+    assert.deepEqual(signals, [resumed.signal]);
+    assert.deepEqual(calls, ["advance"]);
+  });
   test("keeps live event navigation available after UI resources remount", async () => {
     let release: (() => void) | undefined;
     const handlerGate = new Promise<void>((resolve) => {
@@ -4047,10 +4139,10 @@ describe("DomTourViewDriver", () => {
       const framedPath = overlayPath.style.getPropertyValue("d");
       const internals = driver as unknown as {
         focusGuard: { active: boolean };
-        scrollLock: { active: boolean };
+        scrollLock: { document: Document | null };
       };
       assert.equal(internals.focusGuard.active, true);
-      assert.equal(internals.scrollLock.active, true);
+      assert.equal(internals.scrollLock.document !== null, true);
 
       target.isConnected = false;
       flushFrame();
@@ -4062,7 +4154,7 @@ describe("DomTourViewDriver", () => {
       assert.equal(overlayPath.style.getPropertyValue("d"), framedPath);
       assert.equal(animationFrames.length, 0);
       assert.equal(internals.focusGuard.active, true);
-      assert.equal(internals.scrollLock.active, true);
+      assert.equal(internals.scrollLock.document !== null, true);
     });
 
     test("animates the cutout to the new target instead of snapping or replaying appear()", async () => {
