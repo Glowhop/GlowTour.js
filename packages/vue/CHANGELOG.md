@@ -1,5 +1,13 @@
 # @glowhop/vue-tour
 
+## 1.5.3
+
+### Patch Changes
+
+- Updated dependencies [b02a1fd]
+- Updated dependencies [e05b0be]
+  - @glowhop/core-tour@1.5.3
+
 ## 1.5.2
 
 ### Patch Changes
