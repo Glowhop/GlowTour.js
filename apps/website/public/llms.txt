@@ -2,17 +2,17 @@
 
 > GlowTour.js is an open-source, MIT-licensed product tour library for JavaScript and TypeScript.
 > It builds onboarding tours, guided tours and feature highlights with one core workflow engine and
-> native adapters for React, Vue, Angular, Solid and vanilla JavaScript. Tours are accessible
+> native adapters for React, Vue, Angular, Solid, Svelte and vanilla JavaScript. Tours are accessible
 > (dialog semantics, keyboard support, focus restoration, tested with VoiceOver and NVDA), server
-> rendering is verified in Next.js, Nuxt, SolidStart and Angular SSR, and packages ship as ESM only.
+> rendering is verified in Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR, and packages ship as ESM only.
 
 Packages: `@glowhop/core-tour` (framework-agnostic engine, no presentation), plus
-`@glowhop/react-tour`, `@glowhop/vue-tour`, `@glowhop/solid-tour`, `@glowhop/angular-tour`,
+`@glowhop/react-tour`, `@glowhop/vue-tour`, `@glowhop/solid-tour`, `@glowhop/svelte-tour`, `@glowhop/angular-tour`,
 `@glowhop/vanilla-tour`, and `@glowhop/styles-tour` (default theme). All are published on npm,
 e.g. https://www.npmjs.com/package/@glowhop/core-tour. Source and issues:
 https://github.com/Glowhop/GlowTour.js
 
-Supported versions: React 18 and 19, Vue 3.3+, Angular 18+, Solid 1.8+. License: MIT, free for
+Supported versions: React 18 and 19, Vue 3.3+, Angular 18+, Solid 1.8+, Svelte 5.16+. License: MIT, free for
 commercial use. The full documentation as a single file: https://glowtour.dev/llms-full.txt
 
 ## Docs
@@ -27,6 +27,7 @@ commercial use. The full documentation as a single file: https://glowtour.dev/ll
 - [Vue product tour library](https://glowtour.dev/vue/): Vue 3 and Nuxt.
 - [Angular product tour library](https://glowtour.dev/angular/): Angular 18+ standalone components and Angular SSR.
 - [Solid product tour library](https://glowtour.dev/solid/): Solid and SolidStart.
+- [Svelte product tour library](https://glowtour.dev/svelte/): Svelte 5 and SvelteKit.
 - [JavaScript product tour library](https://glowtour.dev/vanilla/): Vanilla JavaScript with native custom elements.
 
 ## Comparisons
@@ -43,6 +44,7 @@ commercial use. The full documentation as a single file: https://glowtour.dev/ll
 - [Vue](https://glowtour.dev/docs/guides/vue/): How to build a product tour in Vue 3.
 - [Angular](https://glowtour.dev/docs/guides/angular/): How to build a product tour in Angular.
 - [Solid](https://glowtour.dev/docs/guides/solid/): How to build a product tour in Solid.
+- [Svelte](https://glowtour.dev/docs/guides/svelte/): How to build a product tour in Svelte 5.
 - [Vanilla JS](https://glowtour.dev/docs/guides/vanilla/): How to build a product tour in vanilla JavaScript.
 
 ## Guides
@@ -55,7 +57,7 @@ commercial use. The full documentation as a single file: https://glowtour.dev/ll
 - [Monitoring](https://glowtour.dev/docs/guides/monitoring/): Product tour analytics through one onEvent callback.
 - [Handling errors](https://glowtour.dev/docs/guides/handling-errors/): Missing targets and failure channels.
 - [JSON config](https://glowtour.dev/docs/guides/json-config/): Build tours from a plain, JSON-serializable object instead of the JS builder.
-- [SSR](https://glowtour.dev/docs/guides/ssr/): Next.js, Nuxt, SolidStart and Angular SSR.
+- [SSR](https://glowtour.dev/docs/guides/ssr/): Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR.
 
 ## Reference
 
@@ -64,6 +66,7 @@ commercial use. The full documentation as a single file: https://glowtour.dev/ll
 - [React API](https://glowtour.dev/docs/reference/react/)
 - [Vue API](https://glowtour.dev/docs/reference/vue/)
 - [Solid API](https://glowtour.dev/docs/reference/solid/)
+- [Svelte API](https://glowtour.dev/docs/reference/svelte/)
 - [Angular API](https://glowtour.dev/docs/reference/angular/)
 - [Vanilla API](https://glowtour.dev/docs/reference/vanilla/)
 

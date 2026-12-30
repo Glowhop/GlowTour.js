@@ -28,9 +28,10 @@ const packageNames = [
   "@glowhop/vue-tour",
   "@glowhop/angular-tour",
   "@glowhop/solid-tour",
+  "@glowhop/svelte-tour",
   "@glowhop/vanilla-tour",
 ] as const;
-const frameworkInput = /node_modules\/(?:@angular\/|react\/|solid-js\/|vue\/)/;
+const frameworkInput = /node_modules\/(?:@angular\/|react\/|solid-js\/|svelte\/|vue\/)/;
 
 export const bundleScenarios: readonly BundleScenario[] = [
   {
@@ -165,6 +166,23 @@ export const bundleScenarios: readonly BundleScenario[] = [
     outputExtension: "js",
   },
   {
+    // esbuild cannot compile `.svelte` files. The components stay external, and a pruned bundle
+    // must not import any of them.
+    entry: 'import { createGlowTour } from "@glowhop/svelte-tour"; createGlowTour();',
+    externalPackages: ["@glowhop/core-tour", "svelte", "svelte/*", "*.svelte"],
+    gzipBudget: 0.5 * KIB,
+    name: "Svelte",
+    outputExtension: "js",
+    requiresPrunedPresentation: true,
+  },
+  {
+    entry: 'export { createWorkflowFromConfig } from "@glowhop/svelte-tour/config";',
+    externalPackages: ["@glowhop/core-tour", "@glowhop/core-tour/*"],
+    gzipBudget: 0.5 * KIB,
+    name: "Svelte config",
+    outputExtension: "js",
+  },
+  {
     entry: 'import { createGlowTour } from "@glowhop/vanilla-tour"; createGlowTour();',
     externalPackages: ["@glowhop/core-tour"],
     gzipBudget: 4.5 * KIB,
@@ -209,7 +227,7 @@ export function assertBundleScenario(scenario: BundleScenario, result: BundleRes
   );
   if (scenario.requiresPrunedPresentation) {
     assert.equal(
-      result.output.includes("data-glow-tour"),
+      /data-glow-tour|\.svelte["']/.test(result.output),
       false,
       `${scenario.name} targeted createGlowTour import must prune presentation components`,
     );

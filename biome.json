@@ -28,6 +28,10 @@
       "!!apps/ssr-vue/playwright-report",
       "!!apps/ssr-solid/test-results",
       "!!apps/ssr-solid/playwright-report",
+      "!!apps/ssr-svelte/.svelte-kit",
+      "!!apps/ssr-svelte/build",
+      "!!apps/ssr-svelte/test-results",
+      "!!apps/ssr-svelte/playwright-report",
       "!!apps/ssr-react/.next",
       "!!apps/ssr-react/test-results",
       "!!apps/ssr-react/playwright-report",
@@ -79,6 +83,18 @@
           "correctness": {
             "noUnusedImports": "off",
             "noUnusedVariables": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["**/*.svelte"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUnusedImports": "off",
+            "noUnusedVariables": "off",
+            "useHookAtTopLevel": "off"
           }
         }
       }

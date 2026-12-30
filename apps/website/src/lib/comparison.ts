@@ -175,6 +175,16 @@ export const COMPARISON_ROWS: readonly ComparisonRow[] = [
     },
   },
   {
+    feature: "Svelte",
+    values: {
+      glowtour: yes("Native integration"),
+      intro: partial("Generic JS API"),
+      driver: partial("Compatible, no native adapter"),
+      shepherd: partial("Generic JS API"),
+      joyride: no(),
+    },
+  },
+  {
     feature: "Framework-agnostic core",
     values: {
       glowtour: yes(),
@@ -191,7 +201,7 @@ export const COMPARISON_ROWS: readonly ComparisonRow[] = [
     // markup on the server (React Joyride's renderToString is empty).
     feature: "SSR & hydration",
     values: {
-      glowtour: yes("Verified in Next.js, Nuxt, SolidStart, Angular"),
+      glowtour: yes("Verified in Next.js, Nuxt, SolidStart, SvelteKit, Angular"),
       intro: partial("Client-side only, import needs a DOM"),
       driver: partial("Safe to import, client-side only"),
       shepherd: partial("Safe to import, client-side only"),

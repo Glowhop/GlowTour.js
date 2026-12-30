@@ -9,13 +9,14 @@ import measurements from "../data/bundle-sizes.json";
  * shows up as an uncommitted change instead of shipping quietly.
  */
 
-export type FrameworkKey = "angular" | "react" | "solid" | "vanilla" | "vue";
+export type FrameworkKey = "angular" | "react" | "solid" | "svelte" | "vanilla" | "vue";
 
 /** Keys are scenario names from `bundleScenarios` in scripts/verify-bundles.ts. */
 export const ADAPTER_SCENARIO: Record<FrameworkKey, string> = {
   angular: "Angular",
   react: "React",
   solid: "Solid",
+  svelte: "Svelte",
   // The /auto entry, not the pure one: registering the custom elements is not optional, so
   // quoting the entry that skips it would understate what a vanilla user actually ships.
   vanilla: "Vanilla /auto",
@@ -58,6 +59,7 @@ export const FRAMEWORK_LABELS: Record<FrameworkKey, string> = {
   angular: "Angular",
   react: "React",
   solid: "Solid",
+  svelte: "Svelte",
   vanilla: "Vanilla",
   vue: "Vue",
 };

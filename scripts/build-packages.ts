@@ -77,7 +77,7 @@ function readSourceManifest(packageDirectory: string): PackageManifest {
 }
 
 const workspaceVersions = Object.fromEntries(
-  ["core", "styles", "react", "vue", "angular", "solid", "vanilla"].map((packageId) => {
+  ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"].map((packageId) => {
     const source = readSourceManifest(join(packageRoot, packageId));
     return [source.name, source.version];
   }),
@@ -197,6 +197,23 @@ function buildAngular() {
   buildManifest(directory);
 }
 
+/**
+ * Svelte packages publish their `.svelte` files uncompiled: the consumer's bundler compiles them for
+ * its own target and Svelte version. TypeScript emits the modules next to them, including the
+ * `.svelte.js` one, whose runes are compiled the same way.
+ */
+function buildSvelte() {
+  const directory = join(packageRoot, "svelte");
+  const distDirectory = join(directory, "dist");
+  rmSync(distDirectory, { force: true, recursive: true });
+  run("bunx", ["tsc", "--project", "packages/svelte/tsconfig.build.json"]);
+  for (const file of new Bun.Glob("**/*.svelte").scanSync(join(directory, "src"))) {
+    copyFileSync(join(directory, "src", file), join(distDirectory, file));
+  }
+  copyReleaseDocuments(directory, distDirectory);
+  buildManifest(directory);
+}
+
 for (const build of packageBuilds.slice(0, 1)) {
   await buildPackage(build);
 }
@@ -205,6 +222,7 @@ for (const build of packageBuilds.slice(1, 3)) {
   await buildPackage(build);
 }
 buildAngular();
+buildSvelte();
 for (const build of packageBuilds.slice(3)) {
   await buildPackage(build);
 }
@@ -213,4 +231,4 @@ if (!existsSync(join(packageRoot, "angular", "dist", "fesm2022", "glowhop-angula
   throw new Error("Angular APF output is missing its fesm2022 entrypoint");
 }
 
-console.log("Built publishable distributions for 7 packages.");
+console.log("Built publishable distributions for 8 packages.");

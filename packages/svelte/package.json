@@ -1,0 +1,68 @@
+{
+  "name": "@glowhop/svelte-tour",
+  "version": "1.5.2",
+  "description": "Svelte 5 product tour and onboarding tour components for GlowTour.js. Accessible, SSR-safe with SvelteKit, MIT licensed.",
+  "license": "MIT",
+  "homepage": "https://glowtour.dev/svelte/",
+  "bugs": {
+    "url": "https://github.com/Glowhop/GlowTour.js/issues"
+  },
+  "keywords": [
+    "tour",
+    "guided-tour",
+    "product-tour",
+    "onboarding",
+    "walkthrough",
+    "user-onboarding",
+    "tooltip",
+    "spotlight",
+    "typescript",
+    "svelte",
+    "svelte5",
+    "svelte-tour",
+    "onboarding-tour",
+    "sveltekit"
+  ],
+  "engines": {
+    "node": ">=18.19.1"
+  },
+  "files": [
+    "dist/**/*"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Glowhop/GlowTour.js.git",
+    "directory": "packages/svelte"
+  },
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "svelte": "./dist/index.js",
+      "import": "./dist/index.js"
+    },
+    "./config": {
+      "types": "./dist/config.d.ts",
+      "import": "./dist/config.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+  },
+  "dependencies": {
+    "@glowhop/core-tour": "workspace:*"
+  },
+  "peerDependencies": {
+    "svelte": "^5.16.0"
+  },
+  "devDependencies": {
+    "happy-dom": "^18.0.1",
+    "svelte": "^5.64.0",
+    "svelte-check": "^4.8.2",
+    "typescript": "5.5.4"
+  }
+}

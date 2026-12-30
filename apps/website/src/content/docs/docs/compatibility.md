@@ -1,7 +1,7 @@
 ---
 
 title: "Compatibility: framework versions and SSR"
-description: Supported React, Vue, Angular and Solid versions, and the server rendering verified for each GlowTour.js adapter in Next.js, Nuxt, SolidStart and Angular SSR.
+description: Supported React, Vue, Angular, Solid and Svelte versions, and the server rendering verified for each GlowTour.js adapter in Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR.
 ---
 
 The versions listed are the current peer contracts and are not a promise of support for older major versions.
@@ -13,6 +13,7 @@ The versions listed are the current peer contracts and are not a promise of supp
 | React           | 18 and 19 (`^18.0.0 \|\| ^19.0.0`) | `@glowhop/react-tour`   |
 | Vue             | 3.3+ (`^3.3.0`)                    | `@glowhop/vue-tour`     |
 | Solid           | 1.8+ (`^1.8.0`)                    | `@glowhop/solid-tour`   |
+| Svelte          | 5.16+ (`^5.16.0`)                  | `@glowhop/svelte-tour`  |
 | Angular         | 18+ (`^18.0.0`)                    | `@glowhop/angular-tour` |
 | Vanilla/Browser | See [Browsers](#browsers)          | `@glowhop/vanilla-tour` |
 
@@ -20,6 +21,7 @@ The versions listed are the current peer contracts and are not a promise of supp
 
 - **React 18/19**: The range was verified by static analysis of adapter code. No version-gated APIs are used below these versions.
 - **Vue/Solid**: The floor versions were verified by reading actual API usage in the adapters.
+- **Svelte 5.16+**: The adapter passes arrays to `class`, which Svelte supports from 5.16. Its test suite also runs against 5.16.0. Svelte 4 is not supported.
 - **Angular 18+**: The floor is 18 rather than 17 because the adapter uses the stable `@if`/`@for` control-flow blocks, which only reached stable status in Angular 18.
 - **Vanilla**: Relies on custom elements, without Shadow DOM. See [Browsers](#browsers).
 
@@ -48,6 +50,7 @@ The versions listed are the current peer contracts and are not a promise of supp
 | React   | Yes            | Yes            | Package-level + Next.js production app    |
 | Vue     | Yes            | Yes            | Package-level + Nuxt production app       |
 | Solid   | Yes            | Yes            | Package-level + SolidStart production app |
+| Svelte  | Yes            | Yes            | Package-level + SvelteKit production app  |
 | Angular | Yes            | Yes            | Angular SSR production app                |
 | Vanilla | Not applicable | Not applicable | DOM-free import only                      |
 
@@ -59,8 +62,9 @@ All adapters follow the same rule: one tour controller can be connected to one l
 
 ## Package distribution
 
-- **Framework adapters** (`react`, `vue`, `solid`, `angular`, `vanilla`) are distributed as ESM-only packages. Each declares its framework as a peer dependency and keeps a development copy in its own workspace manifest.
+- **Framework adapters** (`react`, `vue`, `solid`, `svelte`, `angular`, `vanilla`) are distributed as ESM-only packages. Each declares its framework as a peer dependency and keeps a development copy in its own workspace manifest.
 - **Angular** is additionally shipped in Angular Package Format with partial compilation (`fesm2022`), so it links against your own Angular version at build time.
+- **Svelte** is distributed as uncompiled `.svelte` files, as Svelte libraries are, so your own Svelte version compiles them.
 - **Core** (`core-tour`) is ESM-only and framework-agnostic.
 - **Styles** (`styles-tour`) is CSS-only.
 - **Type definitions** are included in each package.

@@ -39,6 +39,7 @@ const frameworks = [
   { label: "React", href: "/react/", icon: "react" as const },
   { label: "Vue", href: "/vue/", icon: "vue" as const },
   { label: "Solid", href: "/solid/", icon: "solid" as const },
+  { label: "Svelte", href: "/svelte/", icon: "svelte" as const },
   { label: "Angular", href: "/angular/", icon: "angular" as const },
   { label: "Vanilla", href: "/vanilla/", icon: "vanilla" as const },
 ];
@@ -48,6 +49,7 @@ const ssrFrameworks = [
   { label: "Next.js", icon: "nextjs" as const },
   { label: "Nuxt", icon: "nuxt" as const },
   { label: "SolidStart", icon: "solidstart" as const },
+  { label: "SvelteKit", icon: "sveltekit" as const },
   { label: "Angular SSR", icon: "angular" as const },
 ];
 
@@ -129,19 +131,19 @@ const features = [
       "Every adapter renders the same dialog role, aria-live description, keyboard shortcuts (Escape, arrows, Tab trap), and focus restoration on exit.",
   },
   {
-    title: "SSR-verified for React, Vue, Solid, Angular",
+    title: "SSR-verified for React, Vue, Solid, Svelte, Angular",
     description:
-      "Real renderToString/hydration coverage plus full Next.js, Nuxt, SolidStart and Angular SSR apps driven end to end with Playwright.",
+      "Real renderToString/hydration coverage plus full Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR apps driven end to end with Playwright.",
   },
 ];
 
 const TITLE = "GlowTour.js – JavaScript Product Tour & Onboarding Library";
 const SITE_DESCRIPTION =
-  "Open-source JavaScript library for product tours and onboarding tours in React, Vue, Angular, Solid and vanilla JS. Accessible, SSR-ready, MIT licensed.";
+  "Open-source JavaScript library for product tours and onboarding tours in React, Vue, Angular, Solid, Svelte and vanilla JS. Accessible, SSR-ready, MIT licensed.";
 
 // The smallest and largest install, quoted in the FAQ rather than hardcoded so it cannot drift from
 // the measured bundles.
-const bundleTotals = (["vanilla", "react", "vue", "solid", "angular"] as const).map(
+const bundleTotals = (["vanilla", "react", "vue", "solid", "svelte", "angular"] as const).map(
   (framework) => frameworkBundle(framework).total,
 );
 const bundleRange = `${formatKib(Math.min(...bundleTotals))} to ${formatKib(Math.max(...bundleTotals))}`;
@@ -165,7 +167,7 @@ const faq = [
   {
     question: "Which frameworks does GlowTour.js support?",
     answer:
-      "React 18 and 19, Vue 3, Angular 18+, Solid and vanilla JavaScript, each with a native adapter over the same core engine. Server rendering is verified in Next.js, Nuxt, SolidStart and Angular SSR applications.",
+      "React 18 and 19, Vue 3, Angular 18+, Solid, Svelte 5 and vanilla JavaScript, each with a native adapter over the same core engine. Server rendering is verified in Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR applications.",
   },
   {
     question: "Is GlowTour.js free for commercial use?",
@@ -250,7 +252,7 @@ const jsonLd = {
         class="inline-flex items-center gap-2 rounded-full border border-border bg-surface/70 px-3 py-1 text-xs font-medium text-text-muted backdrop-blur"
       >
         <span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
-        Product tours, five frameworks, one engine
+        Product tours, six frameworks, one engine
       </p>
       <h1
         data-tour="hero"
@@ -261,7 +263,7 @@ const jsonLd = {
       <p class="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-pretty text-text-muted">
         Show people around without writing a guide. GlowTour.js is an open-source JavaScript
         product tour library for onboarding tours, feature walkthroughs and guided tours in React,
-        Vue, Angular, Solid and vanilla JavaScript.
+        Vue, Angular, Solid, Svelte and vanilla JavaScript.
       </p>
       {/*
         The primary action is a real link to the examples section, so it still does something

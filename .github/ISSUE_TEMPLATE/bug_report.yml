@@ -16,6 +16,7 @@ body:
         - React
         - Vue
         - Solid
+        - Svelte
         - Angular
         - Vanilla
         - Styles

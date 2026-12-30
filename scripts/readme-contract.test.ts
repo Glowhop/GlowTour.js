@@ -3,10 +3,10 @@ import { dirname, join, resolve } from "node:path";
 import { expect, test } from "bun:test";
 
 const root = resolve(import.meta.dir, "..");
-const packages = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"] as const;
+const packages = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"] as const;
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
-const canonicalIds = ["core-workflow", "react-quick-start", "react-advanced", "vue-quick-start", "vue-advanced", "angular-quick-start", "angular-advanced", "solid-quick-start", "solid-advanced", "vanilla-quick-start", "vanilla-advanced"] as const;
+const canonicalIds = ["core-workflow", "react-quick-start", "react-advanced", "vue-quick-start", "vue-advanced", "angular-quick-start", "angular-advanced", "solid-quick-start", "solid-advanced", "svelte-quick-start", "svelte-advanced", "vanilla-quick-start", "vanilla-advanced"] as const;
 const marker = /<!--\s*glow-tour:snippet\s+([\w-]+)\s*-->\s*```([\w-]*)\s*\n([\s\S]*?)\n```/g;
 
 function canonicalSnippets() {
@@ -71,13 +71,14 @@ test("canonical snippets are uniquely marked and complete", () => {
   const snippets = canonicalSnippets();
   expect(snippets.get("core-workflow")?.language).toBe("ts");
   for (const id of ["react-quick-start", "react-advanced", "solid-quick-start", "solid-advanced"]) expect(snippets.get(id)?.language).toBe("tsx");
+  for (const id of ["svelte-quick-start", "svelte-advanced"]) expect(snippets.get(id)?.language).toBe("svelte");
   for (const id of ["vue-quick-start", "vue-advanced"]) expect(snippets.get(id)?.language).toBe("vue");
   for (const id of ["angular-quick-start", "angular-advanced", "vanilla-quick-start", "vanilla-advanced"]) expect(snippets.get(id)?.language).toBe("ts");
   for (const { source } of snippets.values()) expect(source.trim().length).toBeGreaterThan(0);
 });
 
 test("adapter guides cover the documented quick-start and advanced concerns", () => {
-  for (const id of ["react", "vue", "angular", "solid", "vanilla"] as const) {
+  for (const id of ["react", "vue", "angular", "solid", "svelte", "vanilla"] as const) {
     const readme = read(`packages/${id}/README.md`);
     for (const term of ["Dynamic", "placement", "interaction", "scroll", "callback", "cancel", "cleanup"]) {
       expect(readme.toLowerCase()).toContain(term.toLowerCase());
@@ -88,6 +89,7 @@ test("adapter guides cover the documented quick-start and advanced concerns", ()
   expect(read("packages/angular/README.md")).toContain('<button type="button" (click)="start()">');
   expect(read("packages/angular/README.md")).toContain('<glow-tour-default [tour]="tour" />');
   expect(read("packages/solid/README.md")).toContain("onClick={() => void tour.start(workflow)}");
+  expect(read("packages/svelte/README.md")).toContain("onclick={() => tour.start(workflow)}");
   expect(read("packages/vanilla/README.md")).toContain("startButton.addEventListener(\"click\"");
 });
 

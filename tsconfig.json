@@ -23,6 +23,8 @@
       "@glowhop/react-tour/config": ["./packages/react/src/config.ts"],
       "@glowhop/solid-tour": ["./packages/solid/src/index.ts"],
       "@glowhop/solid-tour/config": ["./packages/solid/src/config.ts"],
+      "@glowhop/svelte-tour": ["./packages/svelte/src/index.ts"],
+      "@glowhop/svelte-tour/config": ["./packages/svelte/src/config.ts"],
       "@glowhop/vanilla-tour": ["./packages/vanilla/src/index.ts"],
       "@glowhop/vanilla-tour/auto": ["./packages/vanilla/src/auto.ts"],
       "@glowhop/vanilla-tour/config": ["./packages/vanilla/src/config.ts"],
@@ -37,6 +39,7 @@
     "apps/ssr-react",
     "apps/ssr-vue",
     "apps/ssr-solid",
+    "apps/ssr-svelte",
     "apps/website"
   ]
 }

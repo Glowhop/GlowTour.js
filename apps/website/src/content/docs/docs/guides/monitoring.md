@@ -118,10 +118,10 @@ When no listener is attached, nothing is built and no clock is read.
 
 There is no separate React prop, Vue emit, or Angular output for this. Every adapter's
 `createGlowTour` takes the same options object, so the callback above is already the
-idiomatic form in all five:
+idiomatic form in all six:
 
 ```tsx
-// React, Solid, Vue, Angular, Vanilla - the same call.
+// React, Solid, Svelte, Vue, Angular, Vanilla - the same call.
 const tour = createGlowTour({ onEvent: sendToAnalytics });
 ```
 

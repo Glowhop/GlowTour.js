@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { publishRelease, type CommandResult } from "./publish-release";
 
-const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"] as const;
+const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"] as const;
 const packageNames = packageIds.map((packageId) => `@glowhop/${packageId}-tour`);
 
 function manifest(packageId: (typeof packageIds)[number]) {

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dir, "..");
 const tarballDirectory = join(root, ".artifacts", "tarballs");
-const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"];
+const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"];
 
 rmSync(tarballDirectory, { force: true, recursive: true });
 mkdirSync(tarballDirectory, { recursive: true });

@@ -1,0 +1,23 @@
+{
+  "name": "@glowhop/ssr-svelte",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "vite preview",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@glowhop/styles-tour": "workspace:*",
+    "@glowhop/svelte-tour": "workspace:*",
+    "@sveltejs/kit": "^3.7.0",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.64.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.3.6"
+  }
+}

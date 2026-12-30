@@ -23,7 +23,7 @@ const CARDS: readonly Card[] = [
     name: "home",
     kicker: "Open-source JavaScript library",
     title: "Product tours & onboarding tours",
-    subtitle: "React, Vue, Angular, Solid and vanilla JS. Accessible, SSR-ready, MIT.",
+    subtitle: "React, Vue, Angular, Solid, Svelte and vanilla JS. Accessible, SSR-ready, MIT.",
   },
   {
     name: "react",
@@ -48,6 +48,12 @@ const CARDS: readonly Card[] = [
     kicker: "@glowhop/solid-tour",
     title: "Solid product tour library",
     subtitle: "Onboarding tours for Solid and SolidStart, as native components.",
+  },
+  {
+    name: "svelte",
+    kicker: "@glowhop/svelte-tour",
+    title: "Svelte product tour library",
+    subtitle: "Onboarding tours for Svelte 5 and SvelteKit, as native components.",
   },
   {
     name: "vanilla",
@@ -101,7 +107,7 @@ const CARDS: readonly Card[] = [
     name: "docs",
     kicker: "Documentation",
     title: "Build a product tour with GlowTour.js",
-    subtitle: "Guides and API reference for React, Vue, Angular, Solid and vanilla JS.",
+    subtitle: "Guides and API reference for React, Vue, Angular, Solid, Svelte and vanilla JS.",
   },
 ];
 

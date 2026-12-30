@@ -282,7 +282,7 @@ export function buildSiteTourWorkflow(tour: Tour): WorkflowDefinition {
       id: "frameworks",
       popover: { placementTryOrder: ["top", "bottom"] },
       target: '[data-tour="frameworks"]',
-      title: title("⚙️", "Five adapters, one engine"),
+      title: title("⚙️", "Six adapters, one engine"),
     })
     .beforeLeave(goTo("advance", "adapter-install", "/react/"))
     .step({

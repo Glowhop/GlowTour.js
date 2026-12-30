@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import type { PackageManifest } from "./package-manifests";
 
 const root = resolve(import.meta.dir, "..");
-export const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"] as const;
+export const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"] as const;
 const internalPackageNames = new Set(packageIds.map((packageId) => `@glowhop/${packageId}-tour`));
 
 function readManifest(path: string): PackageManifest {

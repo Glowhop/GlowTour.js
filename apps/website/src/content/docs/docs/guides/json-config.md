@@ -202,6 +202,7 @@ Framework adapters expose pre-bound config entry points:
 - `@glowhop/react-tour/config`
 - `@glowhop/vue-tour/config`
 - `@glowhop/solid-tour/config`
+- `@glowhop/svelte-tour/config`
 - `@glowhop/angular-tour/config`
 - `@glowhop/vanilla-tour/config`
 
@@ -211,7 +212,7 @@ Each entry point also exports the config types, `ConfigValidationError`, and `va
 
 ## Rich framework content
 
-The default validation requires string values because that is the safe format for JSON from a CMS or API. For a configuration object assembled inside the application, framework content such as a React node, Vue VNode, Angular `TemplateRef`, or DOM `Node` can be accepted with the optional `validateContent` callback:
+The default validation requires string values because that is the safe format for JSON from a CMS or API. For a configuration object assembled inside the application, framework content such as a React node, Vue VNode, Svelte snippet, Angular `TemplateRef`, or DOM `Node` can be accepted with the optional `validateContent` callback:
 
 ```tsx
 const workflow = createWorkflowFromConfig(

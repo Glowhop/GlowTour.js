@@ -4,11 +4,11 @@
 <h1 align="center">GlowTour.js</h1>
 
 <p align="center">
-  <strong>Guided product tours, onboarding walkthroughs and feature spotlights - one engine, five frameworks.</strong>
+  <strong>Guided product tours, onboarding walkthroughs and feature spotlights - one engine, six frameworks.</strong>
 </p>
 
 <p align="center">
-  A guided-tour library for <b>React</b>, <b>Vue</b>, <b>Solid</b>, <b>Angular</b> and <b>vanilla JavaScript</b>.<br>
+  A guided-tour library for <b>React</b>, <b>Vue</b>, <b>Solid</b>, <b>Svelte</b>, <b>Angular</b> and <b>vanilla JavaScript</b>.<br>
   Accessible by default, SSR-verified, no third-party runtime dependencies, ESM-only, written in TypeScript.
 </p>
 
@@ -36,13 +36,13 @@
 
 ## Why GlowTour.js
 
-Most tour libraries are a single DOM script with framework wrappers bolted on, or a framework component you cannot reuse anywhere else. GlowTour.js splits the two: a framework-agnostic engine that owns workflow state, positioning and DOM behavior, and **native adapters** - real React components, real Vue components, real Angular standalone components - that render it.
+Most tour libraries are a single DOM script with framework wrappers bolted on, or a framework component you cannot reuse anywhere else. GlowTour.js splits the two: a framework-agnostic engine that owns workflow state, positioning and DOM behavior, and **native adapters** - real React components, real Vue components, real Svelte components, real Angular standalone components - that render it.
 
 |                              |                                                                                                                        |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Five native adapters**     | React, Vue 3, Solid, Angular 18, and native custom elements - not one wrapper reskinned five times.                      |
+| **Six native adapters**      | React, Vue 3, Solid, Svelte 5, Angular 18, and native custom elements - not one wrapper reskinned six times.             |
 | **Accessible by default**    | `role="dialog"`, `aria-live` step description, focus trap, focus restoration, Escape and arrow-key shortcuts, everywhere. |
-| **SSR-verified**             | `renderToString` + hydration coverage, plus real Next.js, Nuxt, SolidStart and Angular apps tested with Playwright.      |
+| **SSR-verified**             | `renderToString` + hydration coverage, plus real Next.js, Nuxt, SolidStart, SvelteKit and Angular apps tested with Playwright. |
 | **No third-party runtime deps** | The core depends on no other package and touches no browser global you did not hand it, which is what keeps SSR safe. |
 | **Themeable from CSS alone** | Every color, radius, spacing, size and transition is a `--glow-tour-*` token; the popover inherits your font.            |
 | **Analytics-ready**          | One `onEvent` callback reports every start, step and exit - with the step id, its duration, and how the user left.       |
@@ -63,6 +63,7 @@ npm i @glowhop/react-tour @glowhop/styles-tour
 ```bash
 npm i @glowhop/vue-tour      @glowhop/styles-tour   # Vue 3
 npm i @glowhop/solid-tour    @glowhop/styles-tour   # Solid
+npm i @glowhop/svelte-tour   @glowhop/styles-tour   # Svelte 5
 npm i @glowhop/angular-tour  @glowhop/styles-tour   # Angular 18
 npm i @glowhop/vanilla-tour  @glowhop/styles-tour   # custom elements
 ```
@@ -98,7 +99,7 @@ export function App() {
 
 Import the stylesheet once. Nothing renders until an adapter connects a root and a popover - the core owns workflow state, navigation and DOM behavior, but no presentation.
 
-The same workflow in [Vue](https://glowtour.dev/docs/getting-started/#vue), [Solid](https://glowtour.dev/docs/getting-started/#solid), [Angular](https://glowtour.dev/docs/getting-started/#angular) and [vanilla JS](https://glowtour.dev/docs/getting-started/#vanilla).
+The same workflow in [Vue](https://glowtour.dev/docs/getting-started/#vue), [Solid](https://glowtour.dev/docs/getting-started/#solid), [Svelte](https://glowtour.dev/docs/getting-started/#svelte), [Angular](https://glowtour.dev/docs/getting-started/#angular) and [vanilla JS](https://glowtour.dev/docs/getting-started/#vanilla).
 
 ## Theming
 
@@ -131,6 +132,7 @@ Light and dark ship together; `data-glow-tour-theme="dark"` on a wrapper pins on
 | [`@glowhop/react-tour`](https://www.npmjs.com/package/@glowhop/react-tour)                   | React 18 / 19 adapter                                            |
 | [`@glowhop/vue-tour`](https://www.npmjs.com/package/@glowhop/vue-tour)                       | Vue 3 adapter                                                    |
 | [`@glowhop/solid-tour`](https://www.npmjs.com/package/@glowhop/solid-tour)                   | Solid adapter                                                    |
+| [`@glowhop/svelte-tour`](https://www.npmjs.com/package/@glowhop/svelte-tour)                 | Svelte 5 adapter                                                 |
 | [`@glowhop/angular-tour`](https://www.npmjs.com/package/@glowhop/angular-tour)               | Angular 18 adapter                                               |
 | [`@glowhop/vanilla-tour`](https://www.npmjs.com/package/@glowhop/vanilla-tour)               | Native custom elements, no framework                             |
 | [`@glowhop/styles-tour`](https://www.npmjs.com/package/@glowhop/styles-tour)                 | Default theme, light and dark                                    |

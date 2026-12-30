@@ -5,6 +5,7 @@ const loaders: Record<AdapterName, () => Promise<{ mount: MountFixture }>> = {
   angular: () => import("./adapters/angular"),
   react: () => import("./adapters/react"),
   solid: () => import("./adapters/solid"),
+  svelte: () => import("./adapters/svelte"),
   vanilla: () => import("./adapters/vanilla"),
   vue: () => import("./adapters/vue"),
 };

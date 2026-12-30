@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { validateReleaseArtifacts } from "./prepare-release";
 
-const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"] as const;
+const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"] as const;
 
 function writeFixture(root: string, dependencyVersion = "0.2.0") {
   for (const packageId of packageIds) {

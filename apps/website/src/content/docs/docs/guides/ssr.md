@@ -1,10 +1,10 @@
 ---
 
-title: "Server-side rendering: Next.js, Nuxt, SolidStart, Angular"
-description: Use GlowTour.js product tours with server-side rendering in Next.js, Nuxt, SolidStart and Angular SSR, and import the vanilla adapter safely on the server.
+title: "Server-side rendering: Next.js, Nuxt, SolidStart, SvelteKit, Angular"
+description: Use GlowTour.js product tours with server-side rendering in Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR, and import the vanilla adapter safely on the server.
 ---
 
-The GlowTour.js adapters have varying levels of SSR support. React, Vue, Solid, and Angular have verified coverage with real-world SSR apps. Vanilla custom elements only upgrade in the browser, but the package imports safely without DOM globals.
+The GlowTour.js adapters have varying levels of SSR support. React, Vue, Solid, Svelte, and Angular have verified coverage with real-world SSR apps. Vanilla custom elements only upgrade in the browser, but the package imports safely without DOM globals.
 
 ## React SSR
 
@@ -308,6 +308,51 @@ export default function Home() {
 
 A package-level test deliberately invokes components as plain functions on both server and client, which is sensitive to Solid's hydration key numbering. This is an artificial test scenario, not a real-world risk: `GlowTourDefault` (which invokes children consistently via `createComponent()`) combined with normal SolidStart usage (where your JSX compiler invokes components consistently on both sides) hydrates without issues.
 
+## Svelte SSR
+
+Svelte's adapter fully supports server-side rendering: `render` from `svelte/server` outputs the tour's inert markup, and `hydrate` reuses it in the browser.
+
+### With SvelteKit
+
+SvelteKit needs no configuration for GlowTour.js. Import the theme once in the root layout:
+
+```svelte title="src/routes/+layout.svelte"
+<script lang="ts">
+  import "@glowhop/styles-tour/default.css";
+  import type { Snippet } from "svelte";
+
+  let { children }: { children: Snippet } = $props();
+</script>
+
+{@render children()}
+```
+
+Then render `GlowTourDefault` in any page. A component's script runs once per request on the server, so creating the tour there gives each request its own instance:
+
+```svelte title="src/routes/+page.svelte"
+<script lang="ts">
+  import { GlowTourDefault, useGlowTour } from "@glowhop/svelte-tour";
+
+  const glow = useGlowTour();
+  const workflow = glow
+    .create("welcome")
+    .step({ id: "search", target: "#search", title: "Search", content: "Find anything here." })
+    .build();
+</script>
+
+<input id="search" type="search" placeholder="Search" />
+<button type="button" disabled={glow.status === "active"} onclick={() => glow.start(workflow)}>
+  Start tour
+</button>
+<GlowTourDefault tour={glow.tour} />
+```
+
+Do not export a shared tour from a `.ts` module that also runs on the server: every request would use the same instance. To share one between components, create it in a layout and pass it down with Svelte's context.
+
+A tour runs only in the browser. Start it from `onMount` or from an event handler, never from the top level of the script or from a `load` function.
+
+**Real-world verified**: SvelteKit production builds (tested with Playwright) render the tour markup on the server and hydrate with no console errors.
+
 ## Angular SSR
 
 Angular's adapter works with the official Angular SSR stack (`@angular/ssr`) and non-destructive hydration.
@@ -381,6 +426,7 @@ Custom elements don't render on the server; they only upgrade once connected to 
 | React     | Yes            | Yes            | Next.js production     |
 | Vue       | Yes            | Yes            | Nuxt production        |
 | Solid     | Yes            | Yes            | SolidStart production  |
+| Svelte    | Yes            | Yes            | SvelteKit production   |
 | Angular   | Yes            | Yes            | Angular SSR production |
 | Vanilla   | Not applicable | Not applicable | N/A                    |
 

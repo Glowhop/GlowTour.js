@@ -10,6 +10,7 @@
       "@glowhop/vue-tour",
       "@glowhop/angular-tour",
       "@glowhop/solid-tour",
+      "@glowhop/svelte-tour",
       "@glowhop/vanilla-tour"
     ]
   ],
