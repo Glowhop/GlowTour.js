@@ -1,5 +1,11 @@
 # @glowhop/solid-tour
 
+## 1.6.0
+
+### Patch Changes
+
+- @glowhop/core-tour@1.6.0
+
 ## 1.5.3
 
 ### Patch Changes
