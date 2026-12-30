@@ -1,5 +1,0 @@
----
-"@glowhop/svelte-tour": minor
----
-
-Add the Svelte 5 adapter: `GlowTourDefault`, the composable `GlowTour*` components, `useGlowTour()`, `useGlowTourContext()` and the `/config` entry. Step titles and contents accept text or a snippet. Requires Svelte 5.16 or later.

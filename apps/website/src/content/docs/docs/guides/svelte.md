@@ -6,8 +6,6 @@ description: "Build a product tour or onboarding tour in Svelte 5 and SvelteKit 
 
 This guide shows how to build a product tour or onboarding tour in Svelte 5 with `@glowhop/svelte-tour`, the GlowTour.js Svelte adapter. It provides components and reactive tour state. Step content is text or a Svelte snippet.
 
-`@glowhop/svelte-tour` is published with the upcoming 1.6.
-
 ## Setup
 
 Install the adapter and the default theme. The theme is imported once, as shown in the example below.

@@ -1,7 +1,5 @@
 # @glowhop/svelte-tour
 
-Published with the upcoming 1.6.
-
 ESM-only Svelte 5 adapter with native components, snippets, and rune-compatible reactive state. Content is text or a snippet. See the [Core guide](https://github.com/Glowhop/GlowTour.js/tree/main/packages/core) for workflow options and actions.
 
 Compatibility: Svelte 5.16+ (`^5.16.0`); Svelte 4 is not supported. SSR: the root renders through Svelte's server build and browser work starts on mount; hydration is verified at package level and in a production SvelteKit app. Full contract: [compatibility](https://github.com/Glowhop/GlowTour.js/blob/main/docs/compatibility.md).
