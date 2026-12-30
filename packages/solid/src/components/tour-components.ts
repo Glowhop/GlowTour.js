@@ -446,7 +446,10 @@ function Trigger(
       return local.capabilityDisabled || other.disabled === true;
     },
     onClick(event: ButtonClickEvent) {
-      if (typeof other.onClick === "function") other.onClick(event);
+      const handler = other.onClick;
+      if (typeof handler === "function") handler(event);
+      // Solid's bound form, `[handler, data]`.
+      else if (handler) handler[0](handler[1], event);
     },
     type: "button" as const,
   });
@@ -484,7 +487,9 @@ export function GlowTourPreviousTrigger(props: PreviousTriggerProps): JSX.Elemen
           currentStep(snapshot())?.controls?.previous?.state === "disabled"
         );
       },
-      label: props.previousLabel ?? "Previous step",
+      get label() {
+        return props.previousLabel ?? "Previous step";
+      },
       get class() {
         return stepClass(snapshot, "previous", props.class);
       },

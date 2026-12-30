@@ -38,11 +38,9 @@ describe("mergePopoverOptions", () => {
       borderRadius: 4,
       borderWidth: 2,
       color: "#4c35fd",
-      autoStyles: undefined,
       hidden: false,
       edgePadding: -8,
       size: 20,
-      styleNonce: undefined,
     });
   });
 });

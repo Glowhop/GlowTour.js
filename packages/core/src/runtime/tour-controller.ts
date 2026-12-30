@@ -89,6 +89,8 @@ export class TourController<T> {
    * target relies on — this field takes over that job instead.
    */
   private recoveringTarget: HTMLElement | null = null;
+  /** The operation a recovery started to leave the step it could not recover. */
+  private recoveryOperation = -1;
   private operationToken = 0;
   private publicationRevision = 0;
   /**
@@ -171,6 +173,7 @@ export class TourController<T> {
     const rootDocument = this.options.assertCanRun?.(workflow) ?? undefined;
     const retainedPresentation = this.capturePresentation();
     const operation = this.beginOperation();
+    this.tourStartedAt = Date.now();
     this.workflow = workflow;
     this.releaseStepPropsSubscriptions();
     this.steps = workflow.steps.map(
@@ -212,7 +215,6 @@ export class TourController<T> {
         await this.resetToIdle(operation);
         return;
       }
-      this.tourStartedAt = Date.now();
       this.pendingTourStart = this.steps[startIndex] ?? null;
       if (this.steps.length === 0) {
         await this.finish(operation);
@@ -250,10 +252,19 @@ export class TourController<T> {
   async cancel(source: TourEventSource = "api") {
     this.assertNotDisposed();
     if (!this.workflow || !this.canCancel()) return;
+    const { steps } = this;
+    let allowed: Promise<boolean> | undefined;
+    if (this.status !== "active" && this.workflow.options.onCancel) {
+      // No step is settled to go back to if `onCancel` refuses: the navigation under way keeps
+      // running until the hook has answered. A hook that throws is reported below.
+      allowed = this.runCancelHook();
+      if (!(await allowed.catch(() => true))) return;
+      if (this.steps !== steps || !this.canCancel()) return;
+    }
     this.commandSource = source;
     const operation = this.beginOperation();
     try {
-      await this.cancelCurrent(operation);
+      await this.cancelCurrent(operation, allowed);
     } catch (error) {
       await this.handleFailure(error, operation);
     }
@@ -350,8 +361,8 @@ export class TourController<T> {
       // Leaving the step reports this navigation; staying on it keeps the direction that brought it.
       if (index >= this.steps.length || lostStep) this.direction = direction;
       if (index >= this.steps.length) await this.finish(operation, skipped);
-      else if (!lostStep) this.setStatus("active");
-      else await this.cancelCurrent(operation);
+      else if (lostStep) await this.cancelCurrent(operation);
+      else await this.stay(operation);
       return;
     }
     step.target = target;
@@ -359,8 +370,7 @@ export class TourController<T> {
     // Runs before the step is committed and shown, so props set here are the first ones rendered.
     if (await this.runStepHook(step.definition.beforeEnter, step, operation, direction)) {
       if (lostStep) throw this.missingTargetError(lostStep);
-      if (from) this.setStatus("active");
-      else await this.resetToIdle(operation);
+      await this.stay(operation);
       return;
     }
     // Committed before `step:leave`: that event reports the navigation that causes the departure,
@@ -410,7 +420,7 @@ export class TourController<T> {
     this.setStatus("transitioning");
     this.assertCurrent(operation);
     if (await this.runStepHook(step.definition.beforeLeave, step, operation, direction)) {
-      this.setStatus("active");
+      await this.stay(operation);
       return;
     }
     // `canNavigate` already refuses going back from the first step.
@@ -419,6 +429,25 @@ export class TourController<T> {
       direction,
       operation,
     );
+  }
+
+  /**
+   * Keeps the current step after a hook refused to leave it, or returns to idle when there is none.
+   * The refused navigation aborted the step's signal, and with it the recovery of a lost target:
+   * the driver takes the new signal, and the recovery starts over.
+   */
+  private async stay(operation: number) {
+    const step = this.currentStep();
+    if (!step) return this.resetToIdle(operation);
+    const targetLost = this.driver.resume?.(step, this.signalFor(operation));
+    // The recovery that brought the tour here already applied the step's strategy: running it again
+    // would only ask the hook again.
+    const recovering = this.recoveryOperation === operation;
+    this.setStatus("active");
+    if (targetLost && !recovering && step.target && this.isCurrent(operation)) {
+      this.recoveringTarget = null;
+      void this.recoverDisconnectedTarget(step.target);
+    }
   }
 
   /** Runs `beforeEnter` or `beforeLeave`, and tells whether it called `abort()` before settling. */
@@ -513,17 +542,21 @@ export class TourController<T> {
    * elapses, polling every 16ms like `resolveTarget`. Unlike `resolveTarget`
    * it never applies `missingTarget.strategy` itself — callers decide what a
    * timed-out budget means (grace period vs. a "wait" strategy's own
-   * timeout), so the same polling loop serves both.
+   * timeout), so the same polling loop serves both. Stops with `null` once
+   * `isRecovering` turns false.
    */
-  private async pollForTarget(step: ActiveStep<T>, operation: number, budgetMs: number) {
+  private async pollForTarget(
+    step: ActiveStep<T>,
+    signal: AbortSignal,
+    budgetMs: number,
+    isRecovering: () => boolean,
+  ) {
     const startedAt = Date.now();
     while (true) {
-      const target = await step.resolveTarget(this.signalFor(operation));
-      this.assertCurrent(operation);
-      if (target) return target;
-      if (Date.now() - startedAt >= budgetMs) return null;
-      await abortableDelay(16, this.signalFor(operation));
-      this.assertCurrent(operation);
+      const target = await step.resolveTarget(signal);
+      if (!isRecovering()) return null;
+      if (target || Date.now() - startedAt >= budgetMs) return target;
+      await abortableDelay(16, signal);
     }
   }
 
@@ -541,24 +574,33 @@ export class TourController<T> {
    * at a live-looking popover whose buttons are dead for the rest of the
    * budget — the popover is the escape hatch out of a target that never
    * comes back, so it has to keep working.
+   *
+   * It runs inside the step's own operation, so the actions still running on
+   * the step survive a target that is merely remounted. Only leaving the step,
+   * or failing it, starts a new operation.
    */
   private async recoverDisconnectedTarget(target: HTMLElement) {
     if (this.disposed || this.status !== "active" || this.recoveringTarget === target) return;
     const step = this.currentStep();
     if (!step || step.target !== target) return;
     this.recoveringTarget = target;
-    const index = this.index;
-    const direction = this.direction;
-    const operation = this.beginOperation();
+    let operation = this.operationToken;
+    const signal = this.signalFor(operation);
+    // An action of the step may navigate meanwhile, within this same operation.
+    const isRecovering = () =>
+      this.isCurrent(operation) && this.status === "active" && this.currentStep() === step;
+    const poll = (budgetMs: number) => this.pollForTarget(step, signal, budgetMs, isRecovering);
     try {
-      this.assertCurrent(operation);
-      let recovered = await this.pollForTarget(step, operation, TARGET_LOSS_GRACE_MS);
-      this.assertCurrent(operation);
+      let recovered = await poll(TARGET_LOSS_GRACE_MS);
+      if (!isRecovering()) return;
       if (!recovered) {
-        const strategy = step.props.get().behavior?.missingTarget?.strategy ?? "error";
+        const missingTarget = step.props.get().behavior?.missingTarget;
+        const strategy = missingTarget?.strategy;
         if (strategy === "skip") {
+          const { direction } = this;
+          operation = this.recoveryOperation = this.beginOperation();
           await this.navigate(
-            index + (direction === "advance" ? 1 : -1),
+            this.index + (direction === "advance" ? 1 : -1),
             direction,
             operation,
             step,
@@ -568,27 +610,23 @@ export class TourController<T> {
         // The grace period counts against the "wait" budget rather than
         // extending it — a longer configured timeout is the only way to wait
         // longer overall, `missingTarget.timeout` is never silently doubled.
-        recovered =
-          strategy === "detached"
-            ? step.detach()
-            : strategy === "wait"
-              ? await this.pollForTarget(
-                  step,
-                  operation,
-                  (step.props.get().behavior?.missingTarget?.timeout ?? DEFAULT_TARGET_TIMEOUT) -
-                    TARGET_LOSS_GRACE_MS,
-                )
-              : null;
-        this.assertCurrent(operation);
+        if (strategy === "detached") recovered = step.detach();
+        else if (strategy === "wait") {
+          recovered = await poll(
+            (missingTarget?.timeout ?? DEFAULT_TARGET_TIMEOUT) - TARGET_LOSS_GRACE_MS,
+          );
+          if (!isRecovering()) return;
+        }
         if (!recovered) throw this.missingTargetError(step);
       }
       step.target = recovered;
-      await this.driver.retarget(step, this.signalFor(operation));
-      this.assertCurrent(operation);
+      await this.driver.retarget(step, signal);
       // The status doesn't change (still "active"), but the step's target
       // did — publish so consumers reading `currentStep.target` see it.
-      this.publish();
+      if (isRecovering()) this.publish();
     } catch (error) {
+      // The step's actions end with it, unless leaving it already ended them.
+      if (isRecovering()) operation = this.beginOperation();
       try {
         await this.handleFailure(error, operation);
       } catch {
@@ -610,8 +648,7 @@ export class TourController<T> {
     await this.workflow?.options.onFinish?.(context);
     this.assertCurrent(operation);
     if (isAborted()) {
-      if (step) this.setStatus("active");
-      else await this.resetToIdle(operation);
+      await this.stay(operation);
       return;
     }
     this.flushTourStart();
@@ -625,13 +662,19 @@ export class TourController<T> {
     this.assertCurrent(operation);
   }
 
-  private async cancelCurrent(operation: number) {
-    const step = this.currentStep();
-    const { context, isAborted } = this.createLifecycleHookContext(step);
+  /** Runs `onCancel`, and tells whether it let the cancellation through. */
+  private async runCancelHook() {
+    const { context, isAborted } = this.createLifecycleHookContext(this.currentStep());
     await this.workflow?.options.onCancel?.(context);
+    return !isAborted();
+  }
+
+  private async cancelCurrent(operation: number, allowed = this.runCancelHook()) {
+    const step = this.currentStep();
+    const cancelled = await allowed;
     this.assertCurrent(operation);
-    if (isAborted()) {
-      this.setStatus("active");
+    if (!cancelled) {
+      await this.stay(operation);
       return;
     }
     this.flushTourStart();
@@ -706,30 +749,31 @@ export class TourController<T> {
   private createStepContext(
     step: ActiveStep<T>,
     operation: number,
-    onControl?: () => void,
+    onControl: () => void,
   ): StepContext<T> {
+    const control = () => {
+      onControl();
+      this.assertCurrent(operation);
+      this.commandSource = "api";
+    };
     return Object.freeze({
       ...this.createStepHookContext(step, operation, step.direction),
       advance: async () => {
-        onControl?.();
-        this.assertCurrent(operation);
+        control();
         await this.transition("advance", operation);
       },
       cancel: async () => {
-        onControl?.();
-        this.assertCurrent(operation);
+        control();
         if (this.canCancel()) await this.cancelCurrent(operation);
       },
       goTo: async (id: string) => {
-        onControl?.();
-        this.assertCurrent(operation);
+        control();
         if (!this.workflow) return;
         const index = resolveStepIndex(this.workflow, id);
         await this.transition(this.directionTo(index), operation, index);
       },
       previous: async () => {
-        onControl?.();
-        this.assertCurrent(operation);
+        control();
         await this.transition("previous", operation);
       },
     });

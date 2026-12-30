@@ -3,14 +3,12 @@ import type {
   AnimationOptions,
   BaseOptions,
   IndicatorOptions,
-  MissingTargetOptions,
   OverlayOptions,
   PopoverOptions,
   ScrollOptions,
   StepBehavior,
   StepPropsPatch,
   TourClassNames,
-  TourControl,
   TourControls,
 } from "../types";
 
@@ -37,134 +35,54 @@ export function mergeStepProps<T>(
   } as ReadonlyStepProps<T>;
 }
 
-/** Merges `classNames` per component: a component the patch leaves out or sets to `undefined` keeps its classes. */
-function mergeClassNames(base?: TourClassNames, patch?: TourClassNames) {
-  if (!patch) return base;
-  const merged: TourClassNames = { ...base };
-  for (const slot in patch) {
-    const key = slot as keyof TourClassNames;
-    merged[key] = patch[key] ?? merged[key];
-  }
+/**
+ * Merges flat options field by field: a field the overrides leave out or set to `undefined` keeps
+ * its default. Always returns a new object, or `undefined` when neither side is given.
+ */
+function mergeFields<T extends object>(defaults?: T, overrides?: T): T | undefined {
+  if (!defaults && !overrides) return undefined;
+  const merged = { ...defaults } as T;
+  for (const key in overrides) merged[key] = overrides[key] ?? merged[key];
   return merged;
 }
 
-export function mergeOverlayOptions(
-  defaults?: OverlayOptions,
-  overrides?: OverlayOptions,
-): OverlayOptions | undefined {
-  if (!defaults && !overrides) {
-    return undefined;
-  }
+/** Merges `classNames` per component: a component the patch leaves out keeps its classes. */
+const mergeClassNames = mergeFields<TourClassNames>;
 
-  return {
-    ...mergeBaseOptions(defaults, overrides),
-    color: overrides?.color ?? defaults?.color,
-    opacity: overrides?.opacity ?? defaults?.opacity,
-    padding: overrides?.padding ?? defaults?.padding,
-    radius: overrides?.radius ?? defaults?.radius,
-  };
+/** Merges the options of an animated element, `animation` included. */
+function mergeElementOptions<T extends BaseOptions>(defaults?: T, overrides?: T): T | undefined {
+  const merged = mergeFields(defaults, overrides);
+  if (merged) merged.animation = mergeFields(defaults?.animation, overrides?.animation);
+  return merged;
 }
 
-export function mergeIndicatorOptions(
-  defaults?: IndicatorOptions,
-  overrides?: IndicatorOptions,
-): IndicatorOptions | undefined {
-  if (!defaults && !overrides) {
-    return undefined;
-  }
+export const mergeOverlayOptions = mergeElementOptions<OverlayOptions>;
 
-  return {
-    ...mergeBaseOptions(defaults, overrides),
-    hidden: overrides?.hidden ?? defaults?.hidden,
-    gap: overrides?.gap ?? defaults?.gap,
-    placementTryOrder: cloneArray(overrides?.placementTryOrder ?? defaults?.placementTryOrder),
-  };
-}
+export const mergeIndicatorOptions = mergeElementOptions<IndicatorOptions>;
 
 export function mergePopoverOptions(
   defaults?: PopoverOptions,
   overrides?: PopoverOptions,
 ): PopoverOptions | undefined {
-  if (!defaults && !overrides) {
-    return undefined;
-  }
-
-  const placementTryOrder = overrides?.placementTryOrder ?? defaults?.placementTryOrder;
-  const hasArrow = !!defaults?.arrow || !!overrides?.arrow;
-
-  return {
-    ...mergeBaseOptions(defaults, overrides),
-    arrow: hasArrow
-      ? {
-          hidden: overrides?.arrow?.hidden ?? defaults?.arrow?.hidden,
-          color: overrides?.arrow?.color ?? defaults?.arrow?.color,
-          size: overrides?.arrow?.size ?? defaults?.arrow?.size,
-          borderWidth: overrides?.arrow?.borderWidth ?? defaults?.arrow?.borderWidth,
-          borderRadius: overrides?.arrow?.borderRadius ?? defaults?.arrow?.borderRadius,
-          edgePadding: overrides?.arrow?.edgePadding ?? defaults?.arrow?.edgePadding,
-          styleNonce: overrides?.arrow?.styleNonce ?? defaults?.arrow?.styleNonce,
-          autoStyles: overrides?.arrow?.autoStyles ?? defaults?.arrow?.autoStyles,
-        }
-      : undefined,
-    gap: overrides?.gap ?? defaults?.gap,
-    placementTryOrder: cloneArray(placementTryOrder),
-  };
+  const merged = mergeElementOptions(defaults, overrides);
+  if (merged) merged.arrow = mergeFields(defaults?.arrow, overrides?.arrow);
+  return merged;
 }
 
-export function mergeScrollOptions(
-  defaults?: ScrollOptions,
-  overrides?: ScrollOptions,
-): ScrollOptions | undefined {
-  if (!defaults && !overrides) {
-    return undefined;
-  }
-  return {
-    behavior: overrides?.behavior ?? defaults?.behavior,
-    block: overrides?.block ?? defaults?.block,
-    inline: overrides?.inline ?? defaults?.inline,
-    returnDelay: overrides?.returnDelay ?? defaults?.returnDelay,
-  };
-}
+export const mergeScrollOptions = mergeFields<ScrollOptions>;
 
-export function mergeAnimationOptions(
-  defaults?: AnimationOptions,
-  overrides?: AnimationOptions,
-): AnimationOptions | undefined {
-  if (!defaults) {
-    return overrides ? { ...overrides } : undefined;
-  }
-  if (!overrides) {
-    return { ...defaults };
-  }
-  return {
-    duration: overrides.duration ?? defaults.duration,
-    easing: overrides.easing ?? defaults.easing,
-  };
-}
-
-function mergeBaseOptions(defaults?: BaseOptions, overrides?: BaseOptions): BaseOptions {
-  return {
-    animated: overrides?.animated ?? defaults?.animated,
-    animation: mergeAnimationOptions(defaults?.animation, overrides?.animation),
-  };
-}
+export const mergeAnimationOptions = mergeFields<AnimationOptions>;
 
 export function mergeStepBehavior(
   defaults?: StepBehavior,
   overrides?: StepBehavior,
 ): StepBehavior | undefined {
-  if (!defaults && !overrides) {
-    return undefined;
+  const merged = mergeFields(defaults, overrides);
+  if (merged) {
+    merged.missingTarget = mergeFields(defaults?.missingTarget, overrides?.missingTarget);
+    merged.scroll = mergeFields(defaults?.scroll, overrides?.scroll);
   }
-  return {
-    allowInteraction: overrides?.allowInteraction ?? defaults?.allowInteraction,
-    allowScroll: overrides?.allowScroll ?? defaults?.allowScroll,
-    autoFocus: overrides?.autoFocus ?? defaults?.autoFocus,
-    autoScroll: overrides?.autoScroll ?? defaults?.autoScroll,
-    missingTarget: mergeMissingTarget(defaults?.missingTarget, overrides?.missingTarget),
-    scroll: mergeScrollOptions(defaults?.scroll, overrides?.scroll),
-    overlayClick: overrides?.overlayClick ?? defaults?.overlayClick,
-  };
+  return merged;
 }
 
 /** Merges `controls` per command, then per field: a step setting `advance.state` keeps the workflow `advance.keys`. */
@@ -174,33 +92,10 @@ function mergeControls(
 ): TourControls | undefined {
   if (!defaults && !overrides) return undefined;
   return {
-    previous: mergeControl(defaults?.previous, overrides?.previous),
-    advance: mergeControl(defaults?.advance, overrides?.advance),
-    cancel: mergeControl(defaults?.cancel, overrides?.cancel),
+    previous: mergeFields(defaults?.previous, overrides?.previous),
+    advance: mergeFields(defaults?.advance, overrides?.advance),
+    cancel: mergeFields(defaults?.cancel, overrides?.cancel),
   };
-}
-
-function mergeControl(defaults?: TourControl, overrides?: TourControl): TourControl | undefined {
-  if (!defaults && !overrides) return undefined;
-  return {
-    state: overrides?.state ?? defaults?.state,
-    keys: cloneArray(overrides?.keys ?? defaults?.keys),
-  };
-}
-
-function mergeMissingTarget(
-  defaults?: MissingTargetOptions,
-  overrides?: MissingTargetOptions,
-): MissingTargetOptions | undefined {
-  if (!defaults && !overrides) return undefined;
-  return {
-    strategy: overrides?.strategy ?? defaults?.strategy,
-    timeout: overrides?.timeout ?? defaults?.timeout,
-  };
-}
-
-function cloneArray<T>(value?: readonly T[]) {
-  return value ? [...value] : undefined;
 }
 
 /** Whether a control is enabled, so its button, keys and `overlayClick` may run its command. */

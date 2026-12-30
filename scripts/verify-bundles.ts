@@ -63,7 +63,10 @@ export const bundleScenarios: readonly BundleScenario[] = [
     // sharing one timer between the idle wait and the return delay, and letting
     // `syncInteraction` run during the scroll back instead of resyncing after;
     // 23965 B once merged with `hidePopover()`).
-    gzipBudget: 23.5 * KIB,
+    // From 23.5 KiB for document anchoring during smooth scroll, including
+    // the containing-block checks and restoration on abort. Sharing the two
+    // overlay fades and folding the scroll offset into the path leaves 24247 B.
+    gzipBudget: 23.5 * KIB + 192,
     name: "Core index",
     outputExtension: "js",
   },

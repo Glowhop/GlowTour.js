@@ -409,6 +409,12 @@ describe("vanilla adapter browser behavior", () => {
     pointer.directionContent = { top: "Pointer" };
     document.body.append(target, element);
     await settle();
+    // New content keeps the nodes the core shows and hides.
+    const directions = Array.from(pointer.children);
+    pointer.directionContent = { top: "New" };
+    assert.deepEqual(Array.from(pointer.children), directions);
+    assert.equal(pointer.textContent, "New👇👈👉");
+    pointer.directionContent = { top: "Pointer" };
     let activeProps!: StepContext<VanillaTourContent>["props"];
     await tour.start(
       tour

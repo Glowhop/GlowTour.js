@@ -18,6 +18,7 @@ interface OverlayVisualState {
 }
 
 export default class OverlayElement extends GlowTourElement {
+  private page?: Element;
   private currentTransition: Animation | null = null;
   private geometryTween: object | null = null;
   /** Where the cutout is now — the tween's starting point on the next move. */
@@ -42,6 +43,7 @@ export default class OverlayElement extends GlowTourElement {
    * ever animated.
    */
   async moveToTarget(nextPosition: DOMRect, step: TourElementStep, tracked = false) {
+    if (tracked) this.anchorToPage();
     const nextVisualState = this._getVisualState(step);
 
     const path = this._getPathElement();
@@ -55,25 +57,8 @@ export default class OverlayElement extends GlowTourElement {
     this.cutout = nextPosition;
 
     if (!this.readPathD(path)) {
-      const { opacity: _initialOpacity, ...geometry } = keyframe;
-      this.applyStyles(path, geometry);
-
-      const opacity = keyframe.opacity == null ? "0.7" : String(keyframe.opacity);
-      path.style.setProperty("opacity", "0");
-      const animation = this._startAnimation(
-        [{ opacity: "0" }, { opacity }],
-        {
-          ...this._getAnimationOptions(),
-          fill: "none",
-        },
-        path,
-      );
-
-      if (!animation || (await this._waitForAnimation(animation))) {
-        // Committing the whole keyframe would drag the cutout back to where
-        // the target was when this fade started.
-        this.applyStyles(path, tracked ? { opacity } : keyframe);
-      }
+      const fade = this.startFadeIn(path, keyframe);
+      if (fade) await this._waitForAnimation(fade);
       return;
     }
 
@@ -100,7 +85,7 @@ export default class OverlayElement extends GlowTourElement {
       step,
     );
 
-    if (!animation || (await this._waitForAnimation(animation))) this.applyStyles(path, keyframe);
+    if (animation) await this._waitForAnimation(animation);
   }
 
   async animateTo(position: DOMRect, step: TourElementStep) {
@@ -124,17 +109,11 @@ export default class OverlayElement extends GlowTourElement {
       position,
       step,
     );
-    if (!animation) {
-      this.applyStyles(path, finalStyles);
-      return;
-    }
+    if (!animation) return;
     this.currentTransition = animation;
 
     try {
-      const completed = await this._waitForAnimation(animation);
-      if (completed && this.currentTransition === animation) {
-        this.applyStyles(path, finalStyles);
-      }
+      await this._waitForAnimation(animation);
     } finally {
       if (this.currentTransition === animation) this.currentTransition = null;
     }
@@ -148,17 +127,46 @@ export default class OverlayElement extends GlowTourElement {
     };
   }
 
+  // An absolute SVG travels in the same compositor scroll as the target, even
+  // when the main thread misses a frame. Only use the document coordinate
+  // system when the overlay actually starts at its origin.
+  anchorToPage() {
+    const el = this.element;
+    const page = el.ownerDocument?.scrollingElement;
+    if (!page || !(page.scrollHeight > page.clientHeight) || page.scrollWidth > page.clientWidth)
+      return;
+    el.style.setProperty("position", "absolute");
+    const box = el.getBoundingClientRect();
+    if (box.top !== -page.scrollTop || box.left !== 0 || box.width !== page.clientWidth) {
+      el.style.setProperty("position", "fixed");
+      return;
+    }
+    this.page = page;
+    el.style.setProperty("height", `${page.scrollHeight}px`);
+  }
+
+  restoreViewport() {
+    if (!this.page) return false;
+    this.page = undefined;
+    const style = this.element.style;
+    style.setProperty("position", "fixed");
+    style.setProperty("height", "100%");
+    style.setProperty("height", "max(100%, 100lvh)");
+    return true;
+  }
+
   /** The backdrop with a hole punched around `position`, as a CSS `d` value. */
   private _cutoutPath(position: RectGeometry, step: TourElementStep) {
     return `path("${roundedRectPath(
       position,
-      paintedBoxDimensions(this.element),
+      this.syncViewBox(),
       {
         // Detached, the cutout collapses to nothing and the backdrop covers the screen.
         padding: step.detached ? 0 : (step.overlay?.padding ?? DEFAULT_OVERLAY_PADDING),
         radius: step.overlay?.radius ?? DEFAULT_OVERLAY_RADIUS,
       },
       this.element,
+      this.page?.scrollTop,
     )}")`;
   }
 
@@ -192,6 +200,7 @@ export default class OverlayElement extends GlowTourElement {
   }
 
   protected _release() {
+    this.restoreViewport();
     this.currentTransition = null;
     this._stopGeometryTween();
     this.visualState = null;
@@ -232,8 +241,6 @@ export default class OverlayElement extends GlowTourElement {
       this.cutout = nextPosition;
     }
     this.visualState = nextVisualState;
-
-    this.syncViewBox();
   }
 
   /**
@@ -246,6 +253,7 @@ export default class OverlayElement extends GlowTourElement {
     if (this.element.getAttribute("viewBox") !== viewBox) {
       this.element.setAttribute("viewBox", viewBox);
     }
+    return viewport;
   }
 
   override cancelAnimations() {
@@ -260,8 +268,11 @@ export default class OverlayElement extends GlowTourElement {
    * WebKit ignores `d` both as a CSS property and as an animatable value, so
    * there the geometry is stripped from the keyframes — the engine animates
    * fill and opacity — and {@link _startGeometryTween} moves the shape instead.
-   * When it cannot, the target shape is committed up front, which is the old
-   * snap-and-be-correct behaviour.
+   * When it cannot, the target shape snaps into place.
+   *
+   * The last keyframe is committed here rather than when the animation ends:
+   * it covers the inline styles while it runs, and a target that moves
+   * meanwhile leaves its newer geometry there for the end to reveal.
    */
   private _startPathAnimation(
     keyframes: Keyframe[],
@@ -272,19 +283,15 @@ export default class OverlayElement extends GlowTourElement {
     step: TourElementStep,
   ): Animation | null {
     this._stopGeometryTween();
-    if (this.supportsCssPathD()) return this._startAnimation(keyframes, options, path);
-
-    const animation = this._startAnimation(
-      keyframes.map(({ d: _geometry, ...rest }) => rest),
-      options,
-      path,
-    );
-    const geometry = keyframes[keyframes.length - 1]?.d;
-    if (
-      geometry != null &&
-      !(animation && from && this._startGeometryTween(path, from, position, step, animation))
-    )
-      this.writePathD(path, String(geometry));
+    const animatesPath = this.supportsCssPathD();
+    const visuals = keyframes.map(({ d: _geometry, ...rest }) => rest);
+    const animation = this._startAnimation(animatesPath ? keyframes : visuals, options, path);
+    const tweened =
+      !animatesPath &&
+      animation &&
+      from &&
+      this._startGeometryTween(path, from, position, step, animation);
+    this.applyStyles(path, (tweened ? visuals : keyframes).at(-1) as Keyframe);
 
     return animation;
   }
@@ -370,10 +377,10 @@ export default class OverlayElement extends GlowTourElement {
 
   /** The current geometry, as the `path("...")` CSS value the keyframes use. */
   private readPathD(path: SVGPathElement): string {
-    const inline = path.style.getPropertyValue("d");
-    if (inline) return inline;
+    // CSS serializes the path with different whitespace. Prefer our original
+    // attribute to avoid rewriting identical geometry on every scroll frame.
     const attribute = path.getAttribute("d");
-    return attribute ? `path("${attribute}")` : "";
+    return attribute ? `path("${attribute}")` : path.style.getPropertyValue("d");
   }
 
   private applyStyles(path: SVGPathElement, styles: Keyframe) {
@@ -445,17 +452,12 @@ export default class OverlayElement extends GlowTourElement {
     );
   }
 
-  async _appear(position: DOMRect, step: TourElementStep) {
-    const path = this._getPathElement();
-    if (!path) {
-      return Promise.resolve();
-    }
-
-    const finalStyles = this.getRenderedTargetStyles(path, this._getNextStyles(position, step));
-    this.cutout = position;
+  private startFadeIn(path: SVGPathElement, finalStyles: Keyframe) {
     const opacity = String(finalStyles.opacity ?? "0.7");
-    this.applyStyles(path, { ...finalStyles, opacity: "0" });
-    const animation = this._startAnimation(
+    // Commit once, before the fade. Its completion must never restore stale
+    // geometry after the scroll or the return to viewport coordinates.
+    this.applyStyles(path, finalStyles);
+    return this._startAnimation(
       [{ opacity: "0" }, { opacity }],
       {
         ...this._getAnimationOptions(),
@@ -463,9 +465,6 @@ export default class OverlayElement extends GlowTourElement {
       },
       path,
     );
-
-    if (!animation || (await this._waitForAnimation(animation)))
-      this.applyStyles(path, finalStyles);
   }
 
   async _disappear() {

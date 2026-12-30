@@ -356,14 +356,11 @@ export default class PopoverElement extends GlowTourElement {
       if (value != null) this.mutationLease.setStyle(key, String(value));
     }
 
-    const animation = this._startAnimation(
-      [
-        {
-          opacity: 1,
-        },
-      ],
-      this._getAnimationOptions(),
-    );
+    const animation = this._startAnimation([{ opacity: 0 }, { opacity: 1 }], {
+      ...this._getAnimationOptions(),
+      duration: this.options?.duration ?? 240,
+      easing: this.options?.easing ?? "ease-in-out",
+    });
     if (animation && !(await this._waitForAnimation(animation))) return;
 
     this._applyVisibleState();

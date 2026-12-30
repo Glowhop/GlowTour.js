@@ -574,8 +574,14 @@ describe("OverlayElement viewBox", () => {
 
     overlay.initializeProps();
     element.box = { height: 750, width: 390 };
+    let reads = 0;
+    element.getBoundingClientRect = () => {
+      reads++;
+      return element.box;
+    };
     overlay.updatePosition(rect(100, 100, 40, 20), {});
 
+    assert.equal(reads, 1);
     assert.equal(element.attributes.get("viewBox"), "0 0 390 750");
   });
 

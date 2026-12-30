@@ -715,7 +715,7 @@ scroll: {
 
 ### Animation options
 
-Control animation timing.
+The popover fades in over 240 ms with `ease-in-out` by default. Other animations, including its fade-out, use the defaults below. Custom popover timing applies to both directions.
 
 | Option     | Type   | Default      | Description                          |
 | ---------- | ------ | ------------ | ------------------------------------ |

@@ -655,6 +655,7 @@ export function registerGlowTourElements() {
 
   class GlowTourPointer extends ScopedElement implements GlowTourPointerElement {
     private directionContentValue: PointerDirectionContent | undefined;
+    private directionNodes?: HTMLElement[];
 
     protected classTarget() {
       return ["pointer", this] as const;
@@ -678,15 +679,18 @@ export function registerGlowTourElements() {
     }
 
     private renderDirections() {
-      this.replaceChildren();
       const content = { ...DEFAULT_POINTER_DIRECTION_CONTENT, ...this.directionContentValue };
-      for (const direction of POINTER_DIRECTIONS) {
-        const node = document.createElement("div");
-        node.setAttribute("data-glow-tour-pointer-direction", direction);
-        const value = content[direction];
-        if (typeof value === "string") node.textContent = value;
-        else node.append(value);
-        this.appendChild(node);
+      // Built once: the core shows and hides these nodes, so new content goes into them.
+      if (!this.directionNodes) {
+        this.directionNodes = POINTER_DIRECTIONS.map((direction) => {
+          const node = document.createElement("div");
+          node.setAttribute("data-glow-tour-pointer-direction", direction);
+          return node;
+        });
+        this.replaceChildren(...this.directionNodes);
+      }
+      for (const [index, node] of this.directionNodes.entries()) {
+        node.replaceChildren(content[POINTER_DIRECTIONS[index] as PointerDirection]);
       }
     }
 

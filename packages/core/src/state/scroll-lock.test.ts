@@ -131,4 +131,18 @@ describe("ScrollLock", () => {
 
     assert.equal(document.body.style.overflow, "scroll");
   });
+
+  test("keeps the page locked until every overlapping lock is released", () => {
+    const first = new ScrollLock();
+    const second = new ScrollLock();
+    const document = createFakeDocument({ bodyOverflow: "auto" });
+
+    first.activate(document);
+    second.activate(document);
+    first.deactivate();
+    assert.equal(document.body.style.overflow, "hidden");
+
+    second.deactivate();
+    assert.equal(document.body.style.overflow, "auto");
+  });
 });
