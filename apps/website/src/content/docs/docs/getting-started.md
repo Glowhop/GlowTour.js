@@ -34,8 +34,6 @@ npm i @glowhop/solid-tour @glowhop/styles-tour
 
 ### Svelte
 
-`@glowhop/svelte-tour` is published with the upcoming 1.6.
-
 ```bash
 npm i @glowhop/svelte-tour @glowhop/styles-tour
 ```
