@@ -1,10 +1,10 @@
 ---
 
 title: GlowTour.js documentation
-description: Documentation for GlowTour.js, the open-source product tour library for onboarding tours and guided tours in React, Vue, Angular, Solid and vanilla JS.
+description: Documentation for GlowTour.js, the open-source product tour library for onboarding tours and guided tours in React, Vue, Angular, Solid, Svelte and vanilla JS.
 ---
 
-GlowTour.js is an open-source, MIT-licensed product tour library for JavaScript and TypeScript. It builds onboarding tours, guided tours and feature highlights in React, Vue, Angular, Solid and vanilla JavaScript, with one core engine and a native adapter for each framework.
+GlowTour.js is an open-source, MIT-licensed product tour library for JavaScript and TypeScript. It builds onboarding tours, guided tours and feature highlights in React, Vue, Angular, Solid, Svelte and vanilla JavaScript, with one core engine and a native adapter for each framework.
 
 ## Get started
 
@@ -17,6 +17,7 @@ Select your framework to learn framework-specific setup, APIs, and patterns:
 - **[React](/docs/guides/react/)** - React components and hooks
 - **[Vue](/docs/guides/vue/)** - Vue components and composition API
 - **[Solid](/docs/guides/solid/)** - Solid components and signals
+- **[Svelte](/docs/guides/svelte/)** - Svelte 5 components and snippets
 - **[Angular](/docs/guides/angular/)** - Angular components and dependency injection
 - **[Vanilla](/docs/guides/vanilla/)** - Custom elements and plain JavaScript
 
@@ -42,6 +43,7 @@ Look up complete API documentation:
 - **[React](/docs/reference/react/)** - React adapter API
 - **[Vue](/docs/reference/vue/)** - Vue adapter API
 - **[Solid](/docs/reference/solid/)** - Solid adapter API
+- **[Svelte](/docs/reference/svelte/)** - Svelte adapter API
 - **[Angular](/docs/reference/angular/)** - Angular adapter API
 - **[Vanilla](/docs/reference/vanilla/)** - Vanilla adapter API
 

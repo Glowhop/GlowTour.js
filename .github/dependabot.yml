@@ -31,6 +31,9 @@ updates:
       # peer range of both playground plugins, so all three move together with the migration.
       - dependency-name: "@vitejs/plugin-vue"
         update-types: ["version-update:semver-major"]
+      # @sveltejs/vite-plugin-svelte 6 drops Vite 6, which the playground still runs.
+      - dependency-name: "@sveltejs/vite-plugin-svelte"
+        update-types: ["version-update:semver-major"]
       - dependency-name: "vite"
         update-types: ["version-update:semver-major"]
       # Solid 2 is a planned migration: packages/solid supports solid-js ^1.8, Solid 2 drops

@@ -6,7 +6,7 @@ description: "Complete reference for the GlowTour.js workflow and step builder: 
 
 `tour.create()` returns a workflow builder: chain `.step()`, `.do()`, `.wait()`, and the other methods below to describe a tour, then call `.build()` to get an immutable `WorkflowDefinition`. For the controller that runs the resulting workflow (`createGlowTour`, `tour.start`, `tour.advance`, `tour.state`, …), see the [Tour reference](/docs/reference/tour/).
 
-For framework-specific integration and components, see [React](/docs/reference/react/), [Vue](/docs/reference/vue/), [Solid](/docs/reference/solid/), [Angular](/docs/reference/angular/), or [Vanilla](/docs/reference/vanilla/).
+For framework-specific integration and components, see [React](/docs/reference/react/), [Vue](/docs/reference/vue/), [Solid](/docs/reference/solid/), [Svelte](/docs/reference/svelte/), [Angular](/docs/reference/angular/), or [Vanilla](/docs/reference/vanilla/).
 
 ## Main functions
 

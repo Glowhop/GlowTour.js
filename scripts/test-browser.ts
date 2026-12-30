@@ -5,6 +5,7 @@ const browserSuites = [
   "./packages/core/src/core.browser.ts",
   "./packages/react/src/react.browser.ts",
   "./packages/solid/src/solid.browser.ts",
+  "./packages/svelte/src/svelte.browser.ts",
   "./packages/vue/src/vue.browser.ts",
   "./packages/angular/src/angular.browser.ts",
   "./packages/vanilla/src/vanilla.browser.ts",

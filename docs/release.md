@@ -9,7 +9,7 @@ artifacts, but they must not publish to npm.
 
 ## Versioning policy
 
-Changesets keeps the seven public packages in one fixed version group: a release always gives them
+Changesets keeps the eight public packages in one fixed version group: a release always gives them
 the same version. The private apps are never published.
 
 The public API of every package entry point is recorded under `api/`, generated from the sources

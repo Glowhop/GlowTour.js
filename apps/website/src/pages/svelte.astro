@@ -1,0 +1,56 @@
+---
+import FrameworkPage from "../components/FrameworkPage.astro";
+import { svelteSource } from "../lib/framework-sources";
+---
+
+<FrameworkPage
+  name="Svelte"
+  headline="Svelte product tour & onboarding library"
+  icon="svelte"
+  packageName="svelte"
+  installCommand="npm i @glowhop/svelte-tour @glowhop/styles-tour"
+  intro="Svelte 5 components with reactive tour state and snippets as step content, verified for real server rendering and hydration in a SvelteKit app. Published with the upcoming 1.6."
+  code={svelteSource}
+  lang="svelte"
+  guideHref="/docs/guides/svelte/"
+  title="Svelte Product Tour & Onboarding Library | GlowTour.js"
+  description="Add product tours and onboarding tours to Svelte 5 and SvelteKit apps with @glowhop/svelte-tour: native components, a typed builder, accessible, MIT licensed."
+  steps={[
+  "Install the adapter and the default theme with npm i @glowhop/svelte-tour @glowhop/styles-tour, then import \"@glowhop/styles-tour/default.css\" once, in your root layout or the component that renders the tour.",
+  "Call useGlowTour() in a component's script. It returns an object with the tour instance, its methods such as create, start and cancel, and the current status as a reactive getter.",
+  "Describe the onboarding tour with the builder: create(\"product-tour\").step({ id, target, title, content }).build(), one step per element you want to highlight.",
+  "Render <GlowTourDefault tour={glow.tour} /> once and call start(workflow) from an event handler. In SvelteKit, start it from the browser: onMount or an event handler, not a load function."
+]}
+  benefits={[
+  {
+    "title": "Svelte-native components",
+    "description": "Use Svelte 5 components, reactive state and snippets without adding a wrapper around another framework."
+  },
+  {
+    "title": "SvelteKit verified",
+    "description": "Use the adapter in server-rendered applications with real render, hydration, and end-to-end coverage."
+  },
+  {
+    "title": "Snippets as content",
+    "description": "Write a step's title or content as text or as a Svelte snippet, in the ready-made GlowTourDefault UI or in your own composition."
+  }
+]}
+  faq={[
+  {
+    "question": "How do I create a product tour in Svelte?",
+    "answer": "Install @glowhop/svelte-tour and @glowhop/styles-tour, call useGlowTour() in a component's script, build a workflow with create(), render GlowTourDefault with the returned tour, then call start() from an event handler."
+  },
+  {
+    "question": "Does GlowTour.js work with SvelteKit?",
+    "answer": "Yes. The Svelte adapter is verified with server rendering and hydration in a SvelteKit application. Start the workflow from onMount or from an event handler, once the target elements are in the browser."
+  },
+  {
+    "question": "Does GlowTour.js support Svelte 4?",
+    "answer": "No. @glowhop/svelte-tour requires Svelte 5.16 or later. In a Svelte 4 app, you can use the custom elements of @glowhop/vanilla-tour instead."
+  },
+  {
+    "question": "Can I customize the Svelte tour UI?",
+    "answer": "Yes. You can replace the default CSS theme or compose the Svelte adapter's lower-level components for complete control over presentation."
+  }
+]}
+/>

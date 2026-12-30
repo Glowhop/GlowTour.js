@@ -11,7 +11,7 @@ interface Props {
   name: string;
   /** The h1: the query the page answers ("Vue product tour & onboarding library"), not the brand. */
   headline: string;
-  icon: "react" | "vue" | "solid" | "angular" | "vanilla";
+  icon: "react" | "vue" | "solid" | "svelte" | "angular" | "vanilla";
   packageName: string;
   installCommand: string;
   intro: string;
@@ -65,7 +65,7 @@ const faq = [
 ];
 
 // Each adapter page is a distinct package landing page; describing it as its own
-// SoftwareSourceCode (plus a breadcrumb back to the site root) keeps the five of them from
+// SoftwareSourceCode (plus a breadcrumb back to the site root) keeps the six of them from
 // looking like near-duplicates of the home page to a crawler.
 const jsonLd = {
   "@context": "https://schema.org",

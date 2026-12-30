@@ -11,7 +11,7 @@ renders, the keyboard shortcuts the core engine supports, and the focus-restorat
 guaranteed when a tour ends. It reflects the current `packages/core` state machine
 (`tour-view-driver.ts`, `focus-guard.ts`) and the adapter markup in each
 `tour-components.ts(x)` (`packages/react`, `packages/vue`, `packages/angular`, `packages/solid`,
-`packages/vanilla`).
+`packages/vanilla`) or `.svelte` component (`packages/svelte`).
 
 ## ARIA contract
 
@@ -50,8 +50,8 @@ Timing is part of the contract, because real screen readers lose track otherwise
   exposed so the live region announces the new content and `inert` never blurs the focused
   trigger. Pointer input is blocked with `pointer-events: none` during the fade instead, because
   the controller ignores commands while transitioning.
-- Tour state never natively disables a trigger during a step transition: the React, Solid and Vue
-  triggers skip `canAdvance` / `canPrevious` while `status` is `"transitioning"`, and the vanilla
+- Tour state never natively disables a trigger during a step transition: the React, Solid, Svelte and
+  Vue triggers skip `canAdvance` / `canPrevious` while `status` is `"transitioning"`, and the vanilla
   (`capabilityDisabled`) and Angular (`unavailableWhileActive()`) triggers only apply them while
   `active`. A trigger natively disabled during a transition loses focus.
 
@@ -60,8 +60,8 @@ Timing is part of the contract, because real screen readers lose track otherwise
 Keyboard handling lives entirely in `packages/core/src/dom/tour-view-driver.ts`
 (`handleKeydown`), attached once per active step as a single `keydown` listener on the step's
 owner `window`. No adapter attaches its own keyboard handling - this is what keeps the contract
-identical across React, Vue, Angular, Solid, and Vanilla; there is a single implementation to
-diverge from, and none of the adapter `tour-components.ts(x)` files add one.
+identical across React, Vue, Angular, Solid, Svelte, and Vanilla; there is a single implementation to
+diverge from, and none of the adapter component files add one.
 
 | Key(s) | Command | Notes |
 | --- | --- | --- |

@@ -27,6 +27,19 @@ test("rejects presentation code in a targeted adapter bundle without treating so
   ).not.toThrow();
 });
 
+test("rejects a component left as an external import in the targeted Svelte bundle", () => {
+  const svelte = bundleScenarios.find((scenario) => scenario.name === "Svelte");
+  expect(svelte).toBeDefined();
+
+  expect(() =>
+    assertBundleScenario(svelte!, {
+      gzipBytes: 1,
+      inputs: [],
+      output: 'import Root from "./Root.svelte";',
+    }),
+  ).toThrow("must prune presentation components");
+});
+
 test("requires Vanilla auto bundles to retain registration while the main entry stays pure", () => {
   const main = bundleScenarios.find((scenario) => scenario.name === "Vanilla main");
   const auto = bundleScenarios.find((scenario) => scenario.name === "Vanilla /auto");
@@ -101,7 +114,7 @@ test("formats current gzip bytes, budget, and delta for every scenario", () => {
 });
 
 test("retains each targeted createGlowTour call while measuring tree-shaking", () => {
-  for (const name of ["Core index", "React", "Vue", "Angular", "Solid", "Vanilla main"] as const) {
+  for (const name of ["Core index", "React", "Vue", "Angular", "Solid", "Svelte", "Vanilla main"] as const) {
     const scenario = bundleScenarios.find((candidate) => candidate.name === name);
     expect(scenario?.entry).toStartWith("import { createGlowTour }");
     expect(scenario?.entry).toContain("createGlowTour();");

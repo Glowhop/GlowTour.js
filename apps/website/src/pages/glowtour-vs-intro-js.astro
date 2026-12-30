@@ -11,7 +11,7 @@ import ComparisonSection from "../components/ComparisonSection.astro";
   competitor="intro"
   title="Intro.js Alternative: GlowTour.js vs Intro.js Compared"
   description="Looking for an Intro.js alternative? Compare GlowTour.js and Intro.js on licensing (MIT vs AGPL-3.0), React, Vue and Angular support, SSR and accessibility."
-  intro="Intro.js is one of the most widely used vanilla JavaScript product tour libraries. GlowTour.js is an MIT-licensed alternative with the same framework-agnostic core idea, plus native React, Vue, Angular, Solid and vanilla adapters on top. The main differences are the license, framework integration, server rendering and how you customize the popover."
+  intro="Intro.js is one of the most widely used vanilla JavaScript product tour libraries. GlowTour.js is an MIT-licensed alternative with the same framework-agnostic core idea, plus native React, Vue, Angular, Solid, Svelte and vanilla adapters on top. The main differences are the license, framework integration, server rendering and how you customize the popover."
 >
   <ComparisonSection id="licensing" heading="Licensing: AGPL-3.0 or commercial vs MIT">
     <p>
@@ -38,7 +38,7 @@ import ComparisonSection from "../components/ComparisonSection.astro";
     </p>
     <p>
       GlowTour.js ships a native integration for each framework: React components, Vue components
-      and Angular standalone components, plus Solid components and vanilla custom elements, all
+      and Angular standalone components, plus Solid and Svelte components and vanilla custom elements, all
       driven by the same core engine. Popover content is ordinary component content, so it can use
       your own components, state and translations.
     </p>
@@ -47,12 +47,12 @@ import ComparisonSection from "../components/ComparisonSection.astro";
   <ComparisonSection id="ssr" heading="Server rendering: client-only vs verified SSR">
     <p>
       Importing Intro.js 8.6.0 without a DOM throws <code>document is not defined</code>, from both
-      its CommonJS and ESM entries. In Next.js, Nuxt, SolidStart or Angular SSR it has to be
+      its CommonJS and ESM entries. In Next.js, Nuxt, SolidStart, SvelteKit or Angular SSR it has to be
       imported dynamically on the client.
     </p>
     <p>
       GlowTour.js packages import safely on the server, and its adapters are tested against real
-      server rendering and hydration in Next.js, Nuxt, SolidStart and Angular SSR applications.
+      server rendering and hydration in Next.js, Nuxt, SolidStart, SvelteKit and Angular SSR applications.
     </p>
   </ComparisonSection>
 

@@ -17,6 +17,7 @@ type PackageName =
   | "@glowhop/react-tour"
   | "@glowhop/solid-tour"
   | "@glowhop/styles-tour"
+  | "@glowhop/svelte-tour"
   | "@glowhop/vanilla-tour"
   | "@glowhop/vue-tour";
 
@@ -38,6 +39,7 @@ const packageNames: readonly PackageName[] = [
   "@glowhop/vue-tour",
   "@glowhop/angular-tour",
   "@glowhop/solid-tour",
+  "@glowhop/svelte-tour",
   "@glowhop/vanilla-tour",
 ];
 const consumerPeerDependencies: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -48,6 +50,7 @@ const consumerPeerDependencies: Readonly<Record<string, Readonly<Record<string, 
     "@angular/core": "^18.0.0",
   },
   "@glowhop/solid-tour": { "solid-js": "^1.8.0" },
+  "@glowhop/svelte-tour": { svelte: "^5.16.0" },
 };
 
 function run(command: string, args: readonly string[], cwd = root): string {
@@ -111,7 +114,7 @@ function readCanonicalSnippets(baseDirectory = root, installed = false): Record<
       snippets[id] = source;
     }
   }
-  for (const id of ["core-workflow", "react-quick-start", "react-advanced", "vue-quick-start", "vue-advanced", "angular-quick-start", "angular-advanced", "solid-quick-start", "solid-advanced", "vanilla-quick-start", "vanilla-advanced"]) assert.ok(snippets[id], "missing canonical README snippet: " + id);
+  for (const id of ["core-workflow", "react-quick-start", "react-advanced", "vue-quick-start", "vue-advanced", "angular-quick-start", "angular-advanced", "solid-quick-start", "solid-advanced", "svelte-quick-start", "svelte-advanced", "vanilla-quick-start", "vanilla-advanced"]) assert.ok(snippets[id], "missing canonical README snippet: " + id);
   return snippets;
 }
 
@@ -190,6 +193,14 @@ function assertPackedArtifact(packageName: PackageName) {
     assert.match(contents, /package\/adapter\.js$/m);
     assert.match(contents, /package\/adapter\.d\.ts$/m);
   }
+  if (packageName === "@glowhop/svelte-tour") {
+    assert.match(contents, /package\/components\/Root\.svelte$/m);
+    assert.match(contents, /package\/scope\.svelte\.js$/m);
+    assert.deepEqual(manifest.exports, {
+      ".": { import: "./index.js", svelte: "./index.js", types: "./index.d.ts" },
+      "./config": { import: "./config.js", types: "./config.d.ts" },
+    });
+  }
   if (packageName === "@glowhop/vanilla-tour") {
     assert.match(contents, /package\/auto\.js$/m);
     assert.match(contents, /package\/auto\.d\.ts$/m);
@@ -225,6 +236,7 @@ function writeConsumerFixture(directory: string) {
           react: "19.2.0",
           "react-dom": "19.2.0",
           "solid-js": "^1.9.14",
+          svelte: "5.64.0",
           vue: "3.5.22",
         },
         devDependencies: {
@@ -236,6 +248,8 @@ function writeConsumerFixture(directory: string) {
           "typescript-side-effect-checks": "npm:typescript@5.7.3",
           vite: "6.4.3",
           "@vitejs/plugin-vue": "5.2.4",
+          "@sveltejs/vite-plugin-svelte": "5.1.1",
+          "svelte-check": "4.8.2",
         },
       },
       null,
@@ -264,6 +278,8 @@ export default defineConfig({
   for (const id of ["solid-quick-start", "solid-advanced"]) writeFileSync(join(directory, `${id}.tsx`), snippets[id]);
   for (const id of ["vanilla-quick-start", "vanilla-advanced"]) writeFileSync(join(directory, `${id}.ts`), snippets[id]);
   for (const id of ["vue-quick-start", "vue-advanced"]) { writeFileSync(join(directory, `${id}.vue`), snippets[id]); writeFileSync(join(directory, `${id}-entry.ts`), `import "./${id}.vue";\n`); }
+  for (const id of ["svelte-quick-start", "svelte-advanced"]) writeFileSync(join(directory, `${id}.svelte`), snippets[id]);
+  writeFileSync(join(directory, "svelte-vite.config.mts"), `import { svelte } from "@sveltejs/vite-plugin-svelte";\nimport { defineConfig } from "vite";\nexport default defineConfig({ plugins: [svelte()], build: { outDir: "svelte-dist", lib: { entry: ["./svelte-quick-start.svelte", "./svelte-advanced.svelte"], formats: ["es"] } } });\n`);
   writeFileSync(join(directory, "vue-vite.config.mts"), `import vue from "@vitejs/plugin-vue";\nimport { defineConfig } from "vite";\nexport default defineConfig({ plugins: [vue()], build: { outDir: "vue-dist", lib: { entry: "./vue-quick-start-entry.ts", formats: ["es"] } } });\n`);
   writeFileSync(
     join(directory, "runtime-imports.mjs"),
@@ -360,6 +376,16 @@ import {
   createGlowTour as createSolidGlowTour,
 } from "@glowhop/solid-tour";
 import type {
+  StepPropsStore as SvelteStepPropsStore,
+  Tour as SvelteTour,
+  TourState as SvelteTourState,
+  WorkflowDefinition as SvelteWorkflowDefinition,
+} from "@glowhop/svelte-tour";
+import {
+  GlowTourRoot as SvelteGlowTourRoot,
+  createGlowTour as createSvelteGlowTour,
+} from "@glowhop/svelte-tour";
+import type {
   StepPropsStore as VanillaStepPropsStore,
   Tour as VanillaTour,
   TourState as VanillaTourState,
@@ -384,6 +410,10 @@ const solidTour: SolidTour = createSolidGlowTour();
 const solidState: SolidTourState | null = null;
 const solidStep: SolidStepPropsStore | null = null;
 const solidWorkflow: SolidWorkflowDefinition | null = null;
+const svelteTour: SvelteTour = createSvelteGlowTour();
+const svelteState: SvelteTourState | null = null;
+const svelteStep: SvelteStepPropsStore | null = null;
+const svelteWorkflow: SvelteWorkflowDefinition | null = null;
 const vanillaTour: VanillaTour = createGlowTour();
 const vanillaState: VanillaTourState | null = null;
 const vanillaStep: VanillaStepPropsStore | null = null;
@@ -413,6 +443,10 @@ void solidTour;
 void solidState;
 void solidStep;
 void solidWorkflow;
+void svelteTour;
+void svelteState;
+void svelteStep;
+void svelteWorkflow;
 void vanillaTour;
 void vanillaState;
 void vanillaStep;
@@ -421,6 +455,7 @@ void ReactGlowTourRoot;
 void VueGlowTourRoot;
 void AngularGlowTourRoot;
 void SolidGlowTourRoot;
+void SvelteGlowTourRoot;
 void createGlowTour;
 void registerGlowTourElements;
 `,
@@ -446,6 +481,7 @@ void registerGlowTourElements;
   );
   writeFileSync(join(directory, "react-tsconfig.json"), JSON.stringify({ extends: "./tsconfig.json", compilerOptions: { jsx: "react-jsx" }, files: ["react-quick-start.tsx", "react-advanced.tsx"] }, null, 2));
   writeFileSync(join(directory, "solid-tsconfig.json"), JSON.stringify({ extends: "./tsconfig.json", compilerOptions: { jsx: "preserve", jsxImportSource: "solid-js" }, files: ["solid-quick-start.tsx", "solid-advanced.tsx"] }, null, 2));
+  writeFileSync(join(directory, "svelte-tsconfig.json"), JSON.stringify({ compilerOptions: { module: "ESNext", moduleResolution: "Bundler", noEmit: true, skipLibCheck: true, strict: true, target: "ES2022", types: ["vite/client"], verbatimModuleSyntax: true }, include: ["svelte-*.svelte"] }, null, 2));
   const angularDirectory = join(directory, "angular-app");
   mkdirSync(angularDirectory);
   writeFileSync(
@@ -520,6 +556,7 @@ try {
   writeFileSync(join(consumerDirectory, "core.ts"), installedSnippets["core-workflow"]);
   for (const id of ["react-quick-start", "react-advanced"]) writeFileSync(join(consumerDirectory, `${id}.tsx`), installedSnippets[id]);
   for (const id of ["solid-quick-start", "solid-advanced"]) writeFileSync(join(consumerDirectory, `${id}.tsx`), installedSnippets[id]);
+  for (const id of ["svelte-quick-start", "svelte-advanced"]) writeFileSync(join(consumerDirectory, `${id}.svelte`), installedSnippets[id]);
   for (const id of ["vanilla-quick-start", "vanilla-advanced"]) writeFileSync(join(consumerDirectory, `${id}.ts`), installedSnippets[id]);
   for (const id of ["vue-quick-start", "vue-advanced"]) writeFileSync(join(consumerDirectory, `${id}.vue`), installedSnippets[id]);
   writeFileSync(join(consumerDirectory, "angular-app/quick.ts"), installedSnippets["angular-quick-start"]);
@@ -538,6 +575,8 @@ try {
   run("npx", ["vite", "build", "--config", "vue-vite.config.mts"], consumerDirectory);
   writeFileSync(join(consumerDirectory, "vue-vite.config.mts"), `import vue from "@vitejs/plugin-vue"; import { defineConfig } from "vite"; export default defineConfig({ plugins: [vue()], build: { outDir: "vue-dist-advanced", lib: { entry: "./vue-advanced-entry.ts", formats: ["es"] } } });`);
   run("npx", ["vite", "build", "--config", "vue-vite.config.mts"], consumerDirectory);
+  run("npx", ["vite", "build", "--config", "svelte-vite.config.mts"], consumerDirectory);
+  run("npx", ["svelte-check", "--tsconfig", "svelte-tsconfig.json", "--fail-on-warnings"], consumerDirectory);
   const cssOutput = readdirSync(join(consumerDirectory, "css-dist"), { recursive: true }).find((fileName:string) =>
     fileName.endsWith(".css"),
   );

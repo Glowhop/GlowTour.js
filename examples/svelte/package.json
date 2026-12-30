@@ -1,0 +1,20 @@
+{
+  "name": "@glowhop/example-svelte",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@glowhop/styles-tour": "workspace:*",
+    "@glowhop/svelte-tour": "workspace:*",
+    "svelte": "^5.64.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^5.1.1",
+    "vite": "^6.4.6"
+  }
+}

@@ -6,7 +6,7 @@ description: "Complete reference for the GlowTour.js tour controller returned by
 
 `createGlowTour()` returns a tour controller: the long-lived instance that creates workflows (via `tour.create()`, see the [Builder reference](/docs/reference/builder/)), runs them, drives navigation, and exposes reactive state. One controller can be connected to one live root at a time.
 
-For framework-specific integration and components, see [React](/docs/reference/react/), [Vue](/docs/reference/vue/), [Solid](/docs/reference/solid/), [Angular](/docs/reference/angular/), or [Vanilla](/docs/reference/vanilla/).
+For framework-specific integration and components, see [React](/docs/reference/react/), [Vue](/docs/reference/vue/), [Solid](/docs/reference/solid/), [Svelte](/docs/reference/svelte/), [Angular](/docs/reference/angular/), or [Vanilla](/docs/reference/vanilla/).
 
 ## Functions
 

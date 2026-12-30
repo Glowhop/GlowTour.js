@@ -1,7 +1,7 @@
 ---
 
 title: "Getting started: build your first product tour"
-description: Install GlowTour.js and build your first product tour or onboarding tour in React, Vue, Angular, Solid or vanilla JavaScript, step by step.
+description: Install GlowTour.js and build your first product tour or onboarding tour in React, Vue, Angular, Solid, Svelte or vanilla JavaScript, step by step.
 ---
 
 GlowTour.js is an open-source product tour library with a shared core engine and framework-specific adapters. To build your first product tour or onboarding tour, choose the adapter for your framework, import the default theme, and describe the tour as a workflow.
@@ -32,6 +32,14 @@ npm i @glowhop/vue-tour @glowhop/styles-tour
 npm i @glowhop/solid-tour @glowhop/styles-tour
 ```
 
+### Svelte
+
+`@glowhop/svelte-tour` is published with the upcoming 1.6.
+
+```bash
+npm i @glowhop/svelte-tour @glowhop/styles-tour
+```
+
 ### Angular
 
 ```bash
@@ -54,6 +62,7 @@ All packages are published on npm under the `@glowhop` scope:
 | `@glowhop/react-tour`   | [npmjs.com/package/@glowhop/react-tour](https://www.npmjs.com/package/@glowhop/react-tour)     |
 | `@glowhop/vue-tour`     | [npmjs.com/package/@glowhop/vue-tour](https://www.npmjs.com/package/@glowhop/vue-tour)         |
 | `@glowhop/solid-tour`   | [npmjs.com/package/@glowhop/solid-tour](https://www.npmjs.com/package/@glowhop/solid-tour)     |
+| `@glowhop/svelte-tour`  | [npmjs.com/package/@glowhop/svelte-tour](https://www.npmjs.com/package/@glowhop/svelte-tour)   |
 | `@glowhop/angular-tour` | [npmjs.com/package/@glowhop/angular-tour](https://www.npmjs.com/package/@glowhop/angular-tour) |
 | `@glowhop/vanilla-tour` | [npmjs.com/package/@glowhop/vanilla-tour](https://www.npmjs.com/package/@glowhop/vanilla-tour) |
 | `@glowhop/styles-tour`  | [npmjs.com/package/@glowhop/styles-tour](https://www.npmjs.com/package/@glowhop/styles-tour)   |
@@ -138,6 +147,24 @@ function App() {
 }
 
 render(() => <App />, document.getElementById("app")!);
+```
+
+### Svelte
+
+```svelte
+<script lang="ts">
+  import "@glowhop/styles-tour/default.css";
+  import { GlowTourDefault, useGlowTour } from "@glowhop/svelte-tour";
+
+  const { tour, create, start } = useGlowTour();
+  const workflow = create("welcome")
+    .step({ id: "welcome-5", target: '[data-tour="welcome"]', title: "Welcome", content: "Hello." })
+    .build();
+</script>
+
+<button data-tour="welcome">Welcome</button>
+<button type="button" onclick={() => start(workflow)}>Start tour</button>
+<GlowTourDefault {tour} />
 ```
 
 ### Angular

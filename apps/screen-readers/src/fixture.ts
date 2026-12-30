@@ -1,6 +1,6 @@
 import type { GlowTour, WorkflowDefinition } from "@glowhop/core-tour";
 
-export const ADAPTERS = ["react", "vue", "solid", "angular", "vanilla"] as const;
+export const ADAPTERS = ["react", "vue", "solid", "svelte", "angular", "vanilla"] as const;
 export type AdapterName = (typeof ADAPTERS)[number];
 
 /** Text of each step, shared by the fixture and the assertions on what screen readers announce. */

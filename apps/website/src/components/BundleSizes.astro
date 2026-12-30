@@ -7,14 +7,21 @@ import {
 } from "../lib/bundle-sizes";
 import FrameworkIcon from "./FrameworkIcon.astro";
 
-const frameworks: readonly FrameworkKey[] = ["react", "vue", "solid", "angular", "vanilla"];
+const frameworks: readonly FrameworkKey[] = [
+  "react",
+  "vue",
+  "solid",
+  "svelte",
+  "angular",
+  "vanilla",
+];
 const rows = frameworks.map((framework) => ({
   bundle: frameworkBundle(framework),
   framework,
   label: FRAMEWORK_LABELS[framework],
 }));
 // The core is one column rather than folded into each adapter because that is the claim: it is
-// shared, not paid five times over.
+// shared, not paid six times over.
 const core = rows[0].bundle.core;
 const styles = rows[0].bundle.styles;
 ---

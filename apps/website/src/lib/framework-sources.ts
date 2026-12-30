@@ -140,6 +140,49 @@ function TourApp() {
 
 render(() => <TourApp />, document.getElementById("app")!);`;
 
+export const svelteSource = `<script lang="ts">
+  import "@glowhop/styles-tour/default.css";
+  import { GlowTourDefault, useGlowTour } from "@glowhop/svelte-tour";
+
+  const glow = useGlowTour();
+
+  const workflow = glow
+    .create("product-tour")
+    .step({
+      id: "features",
+      target: '[data-tour="features"]',
+      title: "Explore features",
+      content: "Learn about all the capabilities.",
+    })
+    .step({
+      id: "pricing",
+      target: '[data-tour="pricing"]',
+      title: "Check pricing",
+      content: "See plans that fit your needs.",
+    })
+    .build();
+</script>
+
+<main>
+  <section data-tour="features">
+    <h2>Features</h2>
+    <p>We offer guided tours, SSR support, and full keyboard navigation.</p>
+  </section>
+  <section data-tour="pricing">
+    <h2>Pricing</h2>
+    <p>Open source and free.</p>
+  </section>
+  {#if glow.status === "active"}
+    <p>
+      Step {glow.currentStepIndex + 1} of {glow.totalSteps}
+      <button onclick={() => glow.cancel()}>Stop</button>
+    </p>
+  {:else}
+    <button onclick={() => glow.start(workflow)}>Start tour</button>
+  {/if}
+</main>
+<GlowTourDefault tour={glow.tour} />`;
+
 export const angularSource = `import { Component } from "@angular/core";
 import "@glowhop/styles-tour/default.css";
 import { GlowTourDefault, injectGlowTour } from "@glowhop/angular-tour";

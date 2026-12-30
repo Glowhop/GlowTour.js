@@ -11,9 +11,10 @@ const packageNames = [
   "@glowhop/vue-tour",
   "@glowhop/angular-tour",
   "@glowhop/solid-tour",
+  "@glowhop/svelte-tour",
   "@glowhop/vanilla-tour",
 ] as const;
-const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"] as const;
+const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"] as const;
 const repositoryUrl = "git+https://github.com/Glowhop/GlowTour.js.git";
 // Documents the build copies next to `dist/` in every package (see `scripts/build-packages.ts`,
 // covered by the shared-documents test below). A relative README link to one of these still
@@ -89,6 +90,7 @@ test("source manifests contain complete public npm metadata and preserve require
     vue: undefined,
     angular: undefined,
     solid: undefined,
+    svelte: undefined,
     vanilla: ["./dist/auto.js"],
   };
 
@@ -155,17 +157,26 @@ test("the private playground stays outside all package build, pack, release, and
     expect(script).not.toContain("playground");
   }
   expect(tarballScript).toContain('scripts/verify-bundles.ts');
-  expect(packScript).toContain('const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "vanilla"]');
+  expect(packScript).toContain('const packageIds = ["core", "styles", "react", "vue", "angular", "solid", "svelte", "vanilla"]');
   expect(tarballScript).not.toContain("@glowhop/playground");
 });
 
 test("adapter declaration builds exclude browser acceptance sources", () => {
-  for (const packageId of ["react", "vue", "solid", "vanilla"] as const) {
+  for (const packageId of ["react", "vue", "solid", "svelte", "vanilla"] as const) {
     const config = JSON.parse(read(`packages/${packageId}/tsconfig.build.json`)) as {
       exclude?: string[];
     };
     expect(config.exclude).toContain("src/**/*.browser.ts");
   }
+});
+
+test("the Svelte package publishes uncompiled components behind the svelte condition", () => {
+  const manifest = JSON.parse(read("packages/svelte/package.json")) as Record<string, unknown>;
+  expect(manifest.exports).toEqual({
+    ".": { import: "./dist/index.js", svelte: "./dist/index.js", types: "./dist/index.d.ts" },
+    "./config": { import: "./dist/config.js", types: "./dist/config.d.ts" },
+  });
+  expect(read("scripts/build-packages.ts")).toContain('new Bun.Glob("**/*.svelte")');
 });
 
 test("Vue preserves presentation modules for downstream tree-shaking", () => {
@@ -241,6 +252,7 @@ test("CI validates pull requests and main with pinned actions and minimal permis
     "ssr-angular",
     "ssr-react",
     "ssr-solid",
+    "ssr-svelte",
     "ssr-vue",
   ]);
   expect(raw).toMatch(/bun run --cwd apps\/\$\{\{ matrix\.app \}\} test/);
@@ -313,6 +325,7 @@ test("ordinary local scripts contain no npm publish and retain a non-publishing 
   const browserRunner = read("scripts/test-browser.ts");
   expect(browserRunner).toContain('"./packages/react/src/react.browser.ts"');
   expect(browserRunner).toContain('"./packages/solid/src/solid.browser.ts"');
+  expect(browserRunner).toContain('"./packages/svelte/src/svelte.browser.ts"');
   expect(browserRunner).toContain('"./packages/vue/src/vue.browser.ts"');
   expect(browserRunner).toContain('"./packages/angular/src/angular.browser.ts"');
   expect(browserRunner).toContain('"./packages/vanilla/src/vanilla.browser.ts"');
@@ -320,6 +333,9 @@ test("ordinary local scripts contain no npm publish and retain a non-publishing 
     browserRunner.indexOf("solid.browser.ts"),
   );
   expect(browserRunner.indexOf("solid.browser.ts")).toBeLessThan(
+    browserRunner.indexOf("svelte.browser.ts"),
+  );
+  expect(browserRunner.indexOf("svelte.browser.ts")).toBeLessThan(
     browserRunner.indexOf("vue.browser.ts"),
   );
   expect(browserRunner.indexOf("vue.browser.ts")).toBeLessThan(

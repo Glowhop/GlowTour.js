@@ -103,7 +103,7 @@ When the tour ends (whether it completes, is cancelled, or errors), focus automa
 
 ## Rendering semantics
 
-All adapters (React, Vue, Solid, Angular, Vanilla) render identical ARIA markup because they all delegate to the same Core state machine. This means:
+All adapters (React, Vue, Solid, Svelte, Angular, Vanilla) render identical ARIA markup because they all delegate to the same Core state machine. This means:
 
 - No custom keyboard handling in adapters - there is a single source of truth in Core
 - All tours behave identically across frameworks
@@ -111,7 +111,7 @@ All adapters (React, Vue, Solid, Angular, Vanilla) render identical ARIA markup 
 
 ## Screen reader support
 
-GlowTour.js is tested with real screen readers, not only with accessibility-tree checks. [Guidepup](https://www.guidepup.dev/) drives VoiceOver and NVDA through the same three-step tour rendered by each adapter (React, Vue, Solid, Angular and Vanilla), and the tests assert what the screen reader actually says. They run weekly and on every pull request that changes a package, except VoiceOver with Chromium, which runs weekly only.
+GlowTour.js is tested with real screen readers, not only with accessibility-tree checks. [Guidepup](https://www.guidepup.dev/) drives VoiceOver and NVDA through the same three-step tour rendered by each adapter (React, Vue, Solid, Svelte, Angular and Vanilla), and the tests assert what the screen reader actually says. They run weekly and on every pull request that changes a package, except VoiceOver with Chromium, which runs weekly only.
 
 | Screen reader                    | Browser engine    | Status                   |
 | -------------------------------- | ----------------- | ------------------------ |
